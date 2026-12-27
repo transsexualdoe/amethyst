@@ -1,7 +1,7 @@
 {
   "name": "amethyst",
   "productName": "Amethyst",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "A desktop Apple Music player built on MusicKit JS, with Discord Rich Presence.",
   "private": true,
   "type": "module",

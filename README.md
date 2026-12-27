@@ -25,7 +25,7 @@ Download `Amethyst-Setup-….exe` from the [latest release](../../releases/lates
 The installer has no paid code-signing certificate, so Windows may warn about an unknown publisher. To check that your download is the published file, compare its SHA-256 with the one in the `.sha256` file of the same release:
 
 ```powershell
-Get-FileHash .\Amethyst-Setup-1.0.0.exe -Algorithm SHA256
+Get-FileHash .\Amethyst-Setup-1.0.1.exe -Algorithm SHA256
 ```
 
 The first start downloads Widevine, the DRM component, from Google.
@@ -167,6 +167,7 @@ If the sound cannot be captured, or a playing song stays silent for three second
 | `npm run dev` | Runs the app and reloads it as you edit |
 | `npm run build`, then `npm start` | Runs the finished build |
 | `npm run package` | Makes a Windows installer in `dist/`, with a DRM signature if EVS is set up |
+| `npx electron scripts/installer-art.mjs` | Draws the pictures of the installer again, after changing the icon or the script |
 | `npm run token` | Makes an Apple developer token |
 | `npm run drm:sign` | Signs the development copy of Electron |
 | `npm test` | Unit tests |
@@ -209,6 +210,7 @@ amethyst/
 ├─ .env.example              settings, with explanations
 ├─ electron.vite.config.ts   build setup
 ├─ electron-builder.yml      installer setup
+├─ build/installer.nsh       look of the installer, with its pages in build/installer/
 ├─ build/                    app icon
 ├─ scripts/                  token maker and DRM signing
 ├─ src/
