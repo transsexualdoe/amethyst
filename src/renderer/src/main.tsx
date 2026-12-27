@@ -19,3 +19,12 @@ createRoot(document.getElementById('root')!).render(
 );
 
 void app.session.getState().connect(boot.developerToken);
+if (boot.plugins.blamed) {
+  app.ui.getState().toast({
+    text: `“${boot.plugins.blamed}” kept Amethyst from starting last time, so it was switched off.`,
+    tone: 'problem',
+    action: { label: 'Settings', run: () => app.ui.getState().openDialog({ type: 'settings' }) },
+  });
+}
+// Last, so that the app is there even if a plugin breaks something.
+void app.plugins.getState().start();

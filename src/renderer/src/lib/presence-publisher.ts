@@ -51,7 +51,7 @@ export class PresencePublisher {
 function isNews(before: PlaybackSnapshot, after: PlaybackSnapshot): boolean {
   if (before.isPlaying !== after.isPlaying) return true;
   // The details of a file may be found while it plays.
-  if ((['title', 'artist', 'album', 'artworkUrl'] as const).some((key) => before[key] !== after[key])) return true;
+  if ((['title', 'artist', 'album', 'artworkUrl', 'trackUrl'] as const).some((key) => before[key] !== after[key])) return true;
   if (Math.abs(before.durationMs - after.durationMs) > ALLOWED_LENGTH_CHANGE_MS) return true;
   // Radio and paused songs show no times.
   if (!after.isPlaying || after.durationMs === 0) return false;

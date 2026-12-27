@@ -15,10 +15,13 @@ export type Route =
   | { view: 'songs' }
   | { view: 'album'; id: string; source: 'catalog' | 'library' }
   | { view: 'artist'; id: string }
-  | { view: 'playlist'; id: string; source: 'catalog' | 'library' | 'local' };
+  | { view: 'playlist'; id: string; source: 'catalog' | 'library' | 'local' }
+  /** A page that a plugin added. */
+  | { view: 'plugin'; id: string };
 
 export type Dialog =
   | { type: 'settings' }
+  | { type: 'commands' }
   | { type: 'new-playlist'; tracks: readonly Track[] }
   | { type: 'rename-playlist'; id: string; name: string }
   | { type: 'delete-playlist'; id: string; name: string }

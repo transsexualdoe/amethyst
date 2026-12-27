@@ -44,9 +44,7 @@ export class JsonFile<T> {
   /** Resolves once this value, or a newer one, is safely on disk. */
   write(value: T): Promise<void> {
     this.#next = { value };
-    this.#writing ??= this.#writeAll().finally(() => {
-      this.#writing = undefined;
-    });
+    this.#writing ??= this.#writeAll();
     return this.#writing;
   }
 
@@ -56,10 +54,19 @@ export class JsonFile<T> {
   }
 
   async #writeAll(): Promise<void> {
-    while (this.#next) {
-      const { value } = this.#next;
-      this.#next = undefined;
-      await writeAtomically(this.path, JSON.stringify(value, null, 2));
+    try {
+      while (this.#next) {
+        const { value } = this.#next;
+        this.#next = undefined;
+        try {
+          await writeAtomically(this.path, value);
+        } catch (error) {
+          // A newer value that is waiting makes up for it.
+          if (!this.#next) throw error;
+        }
+      }
+    } finally {
+      this.#writing = undefined;
     }
   }
 
@@ -72,7 +79,8 @@ export class JsonFile<T> {
   }
 }
 
-async function writeAtomically(path: string, contents: string): Promise<void> {
+async function writeAtomically(path: string, value: unknown): Promise<void> {
+  const contents = JSON.stringify(value, null, 2);
   await mkdir(dirname(path), { recursive: true });
   const temporary = `${path}.tmp`;
   try {
@@ -91,7 +99,7 @@ async function writeAtomically(path: string, contents: string): Promise<void> {
 }
 
 /** Virus scanners on Windows can hold a file for a moment, so try again. */
-async function replaceFile(from: string, to: string): Promise<void> {
+export async function replaceFile(from: string, to: string): Promise<void> {
   for (let attempt = 1; ; attempt += 1) {
     try {
       await rename(from, to);

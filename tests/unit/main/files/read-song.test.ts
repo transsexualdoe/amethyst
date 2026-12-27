@@ -62,3 +62,15 @@ test('gives songs of one album the same album, wherever they are, but not two al
   expect(await albumOf('mix/2.mp3', { album: 'Mixtape', artist: 'B' })).toBe(mix);
   expect(await albumOf('mix2/1.mp3', { album: 'Mixtape', artist: 'C' })).not.toBe(mix);
 });
+
+test('counts the length of a file that does not say it', async () => {
+  // Raw AAC: each frame is 1,024 samples at 44.1 kHz, and nothing says how many there are.
+  const frame = (length: number) =>
+    Buffer.concat([
+      Buffer.from([0xff, 0xf1, 0x50, 0x80 | (length >> 11), (length >> 3) & 0xff, ((length & 7) << 5) | 0x1f, 0xfc]),
+      Buffer.alloc(length - 7),
+    ]);
+  const sound = Buffer.concat(Array.from({ length: 2_000 }, (_, index) => frame(200 + (index % 50))));
+  const { track } = await readSong(await put(join(await tempDir(), 'x.aac'), sound));
+  expect(track.durationMs).toBeCloseTo((2_000 * 1_024) / 44.1, -2);
+});

@@ -1,0 +1,8 @@
+{
+  "id": "listening-journal",
+  "name": "Listening Journal",
+  "version": "1.0.0",
+  "description": "Writes down which songs you listened to, and when. An example for making your own plugins.",
+  "author": "Amethyst",
+  "minAppVersion": "1.0.2"
+}

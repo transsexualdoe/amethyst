@@ -3,6 +3,7 @@ import type { Track } from '@shared/track';
 import { FileMusic, fileMusicKit } from '@/files/file-music';
 import { showFilesOnMediaControls } from '@/files/media-session';
 import { createHapticsStore } from '@/haptics/store';
+import { createPluginsStore } from '@/plugins/store';
 import { openCache } from '@/lib/cache';
 import { forgetAllPages } from '@/lib/page-cache';
 import { rememberPage, startPage } from '@/lib/start-page';
@@ -160,6 +161,17 @@ export function createStores(boot: Bootstrap, bridge: AmethystBridge) {
 
   const haptics = createHapticsStore({ boot, bridge, player, settings, toast: ui.getState().toast });
 
+  const plugins = createPluginsStore({
+    initial: boot.plugins,
+    appVersion: boot.appVersion,
+    bridge,
+    player,
+    library,
+    playlists,
+    toast: ui.getState().toast,
+    navigate: ui.getState().navigate,
+  });
+
   bridge.onHistoryCommand((direction) => ui.getState()[direction]());
 
   return {
@@ -176,5 +188,6 @@ export function createStores(boot: Bootstrap, bridge: AmethystBridge) {
     settings,
     player,
     haptics,
+    plugins,
   };
 }

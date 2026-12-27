@@ -91,7 +91,7 @@ function OnlyLibrary({ term, hasMatches }: { term: string; hasMatches: boolean }
 function useLibraryMatches(term: string): Track[] {
   const songs = useLibrary((state) => state.songs);
   const text = useDeferredValue(term);
-  return useMemo(() => (text.length < 2 ? [] : songs.filter((song) => matchesText(song, text))), [songs, text]);
+  return useMemo(() => (text ? songs.filter((song) => matchesText(song, text)) : []), [songs, text]);
 }
 
 function CatalogResults({ page, term, hasLibraryMatches }: { page: SearchPage; term: string; hasLibraryMatches: boolean }) {

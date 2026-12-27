@@ -141,7 +141,7 @@ export function TrackTable(props: TrackTableProps) {
     const { shiftKey } = event;
     if (event.altKey || (event.target as HTMLElement).closest('button')) return;
     if (event.ctrlKey || event.metaKey) {
-      if (event.key !== 'a') return;
+      if (event.key.toLowerCase() !== 'a') return;
       event.preventDefault();
       setSelection(selectAllRows(keys));
       return;

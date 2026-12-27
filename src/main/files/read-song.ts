@@ -3,7 +3,7 @@ import { stat } from 'node:fs/promises';
 import { basename, dirname, extname } from 'node:path';
 import { FILE_ALBUM_PREFIX, FILES_SCHEME, UNKNOWN_ARTIST } from '@shared/files';
 import type { Track } from '@shared/track';
-import { parseFile } from 'music-metadata';
+import { type IAudioMetadata, parseFile } from 'music-metadata';
 
 export interface SongReading {
   track: Track;
@@ -15,7 +15,7 @@ export interface SongReading {
 export async function readSong(path: string): Promise<SongReading> {
   const [{ birthtimeMs, mtimeMs }, metadata] = await Promise.all([
     stat(path),
-    parseFile(path).catch(() => null),
+    readTags(path).catch(() => null),
   ]);
   const tags = metadata?.common;
   const id = idOf(path);
@@ -46,6 +46,12 @@ export async function readSong(path: string): Promise<SongReading> {
       ...Object.fromEntries(Object.entries(optional).filter(([, value]) => value !== undefined)),
     },
   };
+}
+
+/** Some files do not say how long they are. Only those are read to the end, which takes longer. */
+async function readTags(path: string): Promise<IAudioMetadata> {
+  const metadata = await parseFile(path);
+  return metadata.format.duration ? metadata : parseFile(path, { duration: true });
 }
 
 /** The same path always gives the same ID, so playlists still work after reading everything again. */

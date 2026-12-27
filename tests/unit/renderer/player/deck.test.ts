@@ -42,6 +42,11 @@ const page = (overrides: Partial<WebPlayerState> = {}): WebPlayerState => ({
   ...overrides,
 });
 const title = () => deck.snapshot.current?.track.title;
+/** Lets time pass until an answer is there. */
+const start = async <T>(answer: Promise<T>): Promise<T> => {
+  await settle();
+  return answer;
+};
 
 describe('one at a time', () => {
   test('a file stops Apple Music, and the other way round', async () => {
@@ -133,6 +138,12 @@ describe('queues', () => {
     await expect(deck.playLater([file('F3')])).rejects.toMatchObject({ code: 'mixed-queue' });
   });
 
+  test('says how many songs were added', async () => {
+    expect(await start(deck.playLater([file('F1'), apple('A1'), file('F2')]))).toBe(2);
+    expect(await start(deck.playNext([file('F3'), apple('A2')]))).toBe(1);
+    expect(deck.snapshot.entries).toHaveLength(3);
+  });
+
   test('starts a queue when nothing is on', async () => {
     void deck.playNext([file('F')]);
     await settle();
@@ -159,6 +170,19 @@ describe('volume and modes', () => {
       expect(snapshot).toMatchObject({ volume: 0.3, muted: true, repeat: 'all', shuffle: true });
     }
     expect(engines.web.snapshot).toMatchObject({ volume: 0.3, muted: true });
+  });
+
+  test('shuffle stays the same for the next engine when a list was started with it', async () => {
+    void deck.playTracks([file('F1'), file('F2')], { shuffle: true });
+    await settle();
+    expect(deck.snapshot.shuffle).toBe(true);
+    void deck.playTracks([apple('A1'), apple('A2')]);
+    await settle();
+    expect(title()).toMatch(/^A/);
+    expect(deck.snapshot.shuffle).toBe(true);
+    void deck.playTracks([apple('A1'), apple('A2')], { shuffle: false });
+    await settle();
+    expect(engines.files.snapshot.shuffle).toBe(false);
   });
 
   test('a volume set on Apple’s page counts everywhere', async () => {

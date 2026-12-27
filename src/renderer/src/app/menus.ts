@@ -55,7 +55,15 @@ export function trackMenu(app: App, tracks: readonly Track[], options: TrackMenu
       : []),
     ...(only ? detailsMenu(app, only) : []),
     ...link,
+    ...pluginMenu(app, tracks),
   ];
+}
+
+/** What plugins added. */
+function pluginMenu({ plugins }: App, tracks: readonly Track[]): MenuItem[] {
+  const { menuItems } = plugins.getState();
+  if (menuItems.length === 0) return [];
+  return [separator, ...menuItems.map(({ name, run }): MenuItem => ({ type: 'action', label: name, run: () => run(tracks) }))];
 }
 
 /** For files whose details were looked up, or could be. */

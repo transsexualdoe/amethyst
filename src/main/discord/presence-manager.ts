@@ -66,8 +66,6 @@ export class PresenceManager {
     this.#failures = 0;
     if (!this.#config.enabled) {
       this.#setStatus({ state: 'off' });
-    } else if (!this.#config.clientId) {
-      this.#setStatus({ state: 'needs-id' });
     } else {
       this.#setStatus({ state: 'connecting' });
       void this.#connect();

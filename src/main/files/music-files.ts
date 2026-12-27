@@ -1,5 +1,5 @@
 import { readdir, stat } from 'node:fs/promises';
-import { join, resolve, sep } from 'node:path';
+import { basename, extname, join, resolve, sep } from 'node:path';
 import { FILES_SCHEME, type FilesReport, isUnknown, type Lookup } from '@shared/files';
 import { isSameTrack, type Track } from '@shared/track';
 import { z } from 'zod';
@@ -10,6 +10,7 @@ import { isSong } from './formats';
 import { LibraryIndex, type LibraryMatch, librarySongSchema } from './itunes-library';
 import { albumIdOf, idOf, pathKey, type SongReading } from './read-song';
 import { isSameUpload, nameFrom, songFromName, soundCloudId, type SoundCloudSong } from './soundcloud';
+import { dividedName, tidyName } from './tidy-name';
 
 /** Where a song is, and where its cover is: inside the song, in a picture beside it, or nowhere. */
 export interface SongFile {
@@ -55,6 +56,8 @@ const entrySchema = z.object({
   cover: z.string().nullable(),
   /** Only what the file itself says. */
   track: trackSchema,
+  /** The `READER_VERSION` that read it. */
+  reader: z.number().optional(),
   /** What came of looking for the rest; missing until that was done. */
   lookup: z
     .discriminatedUnion('state', [
@@ -96,8 +99,10 @@ interface MusicFilesOptions {
 
 const READERS = 4;
 const PROGRESS_EVERY_MS = 200;
+/** Goes up when files are read in a better way, so that those without a length are read again. */
+const READER_VERSION = 1;
 /** Goes up when songs are looked up in a better way, so that those nobody knew get another chance. */
-const LOOKUP_VERSION = 2;
+const LOOKUP_VERSION = 3;
 /** Songs that nobody knew may have come out since. */
 const ASK_AGAIN_AFTER_MS = 30 * 24 * 60 * 60_000;
 /** Details come in one by one, and the whole list is written each time. */
@@ -225,15 +230,18 @@ export class MusicFiles {
     this.#hasNews(entry);
   }
 
-  /** Uses the dates and details of a library from iTunes, or stops doing so. */
-  setLibrary(library: SavedLibrary): void {
+  /** Uses the dates and details of a library from iTunes, or stops doing so. At a start it is the one from before. */
+  setLibrary(library: SavedLibrary, { isNew = true }: { isNew?: boolean } = {}): void {
     this.#library = library && { name: library.name, songs: library.songs.length, index: new LibraryIndex(library.songs) };
     this.#match();
-    // There may be better words to search for now.
-    for (const [id, song] of this.#songs) {
-      if (!this.#matches.has(id)) continue;
-      if (song.lookup?.state === 'nothing') song.lookup = undefined;
-      if (song.archive?.state === 'nothing') song.archive = undefined;
+    if (isNew) {
+      // There may be better words to search for now.
+      for (const [id, song] of this.#songs) {
+        if (!this.#matches.has(id)) continue;
+        if (song.lookup?.state === 'nothing') song.lookup = undefined;
+        if (song.archive?.state === 'nothing') song.archive = undefined;
+      }
+      this.#save();
     }
     this.#options.onChange(this.report);
   }
@@ -308,16 +316,19 @@ export class MusicFiles {
       known = withDetails(known, { ...nameFrom(title, uploader), ...(hasCover && { artworkUrl }) }, path);
     }
     // Only a new object when something was added, which tells found details from the file's own.
-    return known === track ? this.#named(song) : known;
+    const named = this.#named(song);
+    return known === track ? named : withDetails(known, { title: named.title, artist: named.artist }, path);
   }
 
-  /** The song by itself. The names of downloads hold the uploader, the title and a number. */
+  /** The song by itself. Names can hold ornaments, and those of downloads the uploader, the title and a number. */
   #named(song: Entry): Track {
     const { track, path } = song;
     const known = this.#names.get(track);
     if (known) return known;
     const upload = songFromName(path);
-    const named = upload ? withDetails(track, nameFrom(upload.title, upload.uploader), path) : track;
+    const name = basename(path, extname(path));
+    const own = upload ? nameFrom(upload.title, upload.uploader) : (dividedName(name) ?? { title: tidyName(name) });
+    const named = withDetails(track, own, path);
     this.#names.set(track, named);
     return named;
   }
@@ -398,7 +409,8 @@ export class MusicFiles {
     const next = new Map(kept.map((song) => [idOf(song.path), song]));
     const isKnown = ({ path, size, mtimeMs }: FoundSong) => {
       const known = this.#songs.get(idOf(path));
-      return known?.size === size && known.mtimeMs === mtimeMs ? known : undefined;
+      const isUnchanged = known?.size === size && known.mtimeMs === mtimeMs;
+      return isUnchanged && (known.track.durationMs > 0 || known.reader === READER_VERSION) ? known : undefined;
     };
     const unread = found.filter((song) => !isKnown(song));
     let done = 0;
@@ -463,7 +475,7 @@ function entryOf({ path, size, mtimeMs, picture }: FoundSong, { track, hasPictur
   // The page fills in `{w}`, as it does for Apple's pictures. A new version makes it forget the old picture.
   const url = `${FILES_SCHEME}://cover/${idOf(path)}?v=${Math.round(version ?? 0)}&size={w}`;
   const withCover: Track = version === undefined ? rest : { ...rest, artwork: { url } };
-  return { path, size, mtimeMs, hasPicture, cover: hasPicture ? 'inside' : (picture?.path ?? null), track: withCover };
+  return { path, size, mtimeMs, hasPicture, cover: hasPicture ? 'inside' : (picture?.path ?? null), track: withCover, reader: READER_VERSION };
 }
 
 async function walk(folder: string, found: FoundSong[], unreadable: string[]): Promise<void> {

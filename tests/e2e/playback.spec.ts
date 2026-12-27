@@ -153,6 +153,46 @@ test('follows the keyboard, except while typing', async ({ launch }) => {
   await expect(page.getByRole('dialog')).toBeHidden();
 });
 
+test('shortcuts also work with Caps Lock on, and searching leaves the full-screen player', async ({ launch }) => {
+  const app = await launch({ isSignedIn: true });
+  const { page } = app;
+  const search = page.getByRole('searchbox', { name: 'Search' });
+  await app.open('Songs');
+  await app.row('Songs', 'Hedgerow').click();
+  await page.keyboard.press('Control+A');
+  await expect(app.table('Songs').locator('[data-row][aria-selected="false"]')).toHaveCount(0);
+  await page.keyboard.press('Control+F');
+  await expect(search).toBeFocused();
+
+  await app.open('Browse');
+  await app.row('Top Songs', 'Violet Hour').dblclick();
+  await app.button('Open the full-screen player').click();
+  await expect(page.getByRole('region', { name: 'Full-screen player' })).toBeVisible();
+  await page.keyboard.press('Control+f');
+  await expect(page.getByRole('region', { name: 'Full-screen player' })).toBeHidden();
+  await expect(search).toBeFocused();
+});
+
+test('goes through menus with the keyboard, into a submenu and back to where it was', async ({ launch }) => {
+  const app = await launch();
+  const { page } = app;
+  const item = (name: string) => page.getByRole('menuitem', { name });
+  await app.open('Browse');
+  await app.row('Top Songs', 'Violet Hour').click({ button: 'right' });
+  await expect(item('Add to Playlist')).toBeVisible();
+  await page.mouse.move(5, 5);
+  await page.keyboard.press('Home');
+  for (const name of ['Play', 'Play Next', 'Play Last', 'Create Station', 'Add to Playlist']) {
+    await expect(page.getByRole('menuitem', { name, exact: true })).toBeFocused();
+    if (name !== 'Add to Playlist') await page.keyboard.press('ArrowDown');
+  }
+  await page.keyboard.press('ArrowRight');
+  await expect(item('New Playlist…')).toBeVisible();
+  await page.keyboard.press('ArrowLeft');
+  await expect(item('New Playlist…')).toBeHidden();
+  await expect(item('Add to Playlist')).toBeFocused();
+});
+
 test('leads from the playing song to its album, its artist and its menu', async ({ launch }) => {
   const app = await launch();
   const { page, display } = app;

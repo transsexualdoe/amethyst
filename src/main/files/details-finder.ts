@@ -1,5 +1,5 @@
 import type { Track } from '@shared/track';
-import { type Candidate, findDetails, searchTerms } from './details';
+import { type Candidate, findDetails, searchTerms, tidied } from './details';
 import type { MusicFiles } from './music-files';
 import type { SoundCloudSong } from './soundcloud';
 
@@ -99,10 +99,11 @@ export class DetailsFinder {
       this.#answers.clear();
       return false;
     }
+    const track = tidied(song.track);
     let details = null;
-    for (const term of new Set(searchTerms(song.track, song.path))) {
+    for (const term of new Set(searchTerms(track, song.path))) {
       const hits = await this.#search(term);
-      details = findDetails(song.track, song.path, hits);
+      details = findDetails(track, song.path, hits);
       if (details || !this.#isOn) break;
     }
     // Without an answer to every question, the song waits for the next time.
@@ -113,7 +114,7 @@ export class DetailsFinder {
   readonly #askMusicBrainz = async (): Promise<boolean> => {
     const song = this.#files.nextWithoutCover();
     if (!song) return false;
-    this.#files.saveCover(song, await this.#options.findCover(song.track));
+    this.#files.saveCover(song, await this.#options.findCover(tidied(song.track)));
     await this.#wait(MUSICBRAINZ_PAUSE_MS);
     return true;
   };

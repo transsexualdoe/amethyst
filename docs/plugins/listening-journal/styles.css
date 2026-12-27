@@ -1,0 +1,15 @@
+.listening-journal {
+  list-style: none !important;
+  padding: 0 !important;
+}
+.listening-journal li {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.listening-journal time {
+  flex-shrink: 0;
+  color: var(--faint);
+}

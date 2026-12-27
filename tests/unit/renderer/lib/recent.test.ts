@@ -43,6 +43,16 @@ describe('grouping by the day something was added', () => {
     ]);
   });
 
+  test('goes back to the last day of a shorter month', () => {
+    const labelOn = (today: Date, added: Date) => groupByDateAdded([{ dateAdded: added.toISOString() }], today)[0]!.label;
+    expect(labelOn(new Date(2026, 2, 31, 12), new Date(2026, 1, 28))).toBe('Last Month');
+    expect(labelOn(new Date(2026, 2, 31, 12), new Date(2026, 1, 27))).toBe('Last 3 Months');
+    expect(labelOn(new Date(2026, 4, 31, 12), new Date(2026, 1, 28))).toBe('Last 3 Months');
+    expect(labelOn(new Date(2026, 7, 31, 12), new Date(2026, 1, 28))).toBe('Last 6 Months');
+    expect(labelOn(new Date(2028, 1, 29, 12), new Date(2027, 1, 28))).toBe('Last Year');
+    expect(labelOn(new Date(2026, 0, 15, 12), new Date(2025, 11, 15))).toBe('Last Month');
+  });
+
   test('counts a clock that was ahead as today, and puts what has no date last', () => {
     expect(groups(undefined, new Date(2027, 0, 5), new Date(2020, 0, 1))).toEqual(['Today: 1', '2020: 1', 'Unknown Date: 1']);
     expect(groups()).toEqual([]);

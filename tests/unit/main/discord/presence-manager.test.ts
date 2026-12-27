@@ -138,12 +138,6 @@ describe('PresenceManager', () => {
     expect(discord.clientIds).toEqual(['1001']);
   });
 
-  test('asks for an ID when it has none', async () => {
-    const { manager } = startManager(privateSocketPath());
-    manager.configure({ enabled: true, clientId: '' });
-    expect(manager.status).toEqual({ state: 'needs-id' });
-  });
-
   test('settles on the last choice when switched quickly', async () => {
     const discord = await startDiscord();
     const { manager } = startManager(discord.path);

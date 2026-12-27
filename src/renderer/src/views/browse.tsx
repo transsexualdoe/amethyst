@@ -47,8 +47,8 @@ function Charts({ songs, shelves }: BrowsePage) {
   return (
     <>
       {songs && <SongSection {...songs} columns={COLUMNS} shownAtFirst={FEW_SONGS} isNumbered />}
-      {shelves.map((shelf) => (
-        <Shelf key={shelf.title} {...shelf} />
+      {shelves.map((shelf, index) => (
+        <Shelf key={`${index}:${shelf.title}`} {...shelf} />
       ))}
     </>
   );

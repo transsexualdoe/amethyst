@@ -1,5 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { BUILT_IN_DISCORD_ID } from '@shared/discord';
 import { DEFAULT_HAPTICS } from '@shared/haptics';
 import { describe, expect, test } from 'vitest';
 import { SettingsStore, type Cipher } from '../../../src/main/storage/settings-store';
@@ -26,11 +27,11 @@ async function open(options: { dir?: string; environment?: object; cipher?: Ciph
 }
 
 describe('SettingsStore', () => {
-  test('starts with Discord on, third-party lyrics and haptics off, and no token', async () => {
+  test('starts with Discord undecided, third-party lyrics and haptics off, and no token', async () => {
     const { store } = await open();
     expect(store.public).toEqual({
       developerToken: { source: 'none' },
-      discord: { enabled: true, clientId: '', clientIdSource: 'none' },
+      discord: { enabled: false, isDecided: false, clientId: '1586872049190707253', clientIdSource: 'built-in' },
       lyrics: { useLrclib: false },
       haptics: DEFAULT_HAPTICS,
       webPlayer: { enabled: true },
@@ -97,6 +98,42 @@ describe('SettingsStore', () => {
     await store.update({ discord: { clientId: '' } });
     expect(store.developerToken).toBe('from-env');
     expect(store.public.discord.clientId).toBe('111');
+  });
+
+  test('uses the built-in Discord ID unless another one was entered', async () => {
+    const { dir, store } = await open();
+    await store.update({ discord: { clientId: '222' } });
+    expect((await open({ dir })).store.public.discord).toMatchObject({ clientId: '222', clientIdSource: 'saved' });
+
+    await store.update({ discord: { clientId: '' } });
+    const builtIn = { clientId: BUILT_IN_DISCORD_ID, clientIdSource: 'built-in' };
+    expect((await open({ dir })).store.public.discord).toMatchObject(builtIn);
+
+    // Those who pasted the same ID into an older version did not choose another one.
+    await store.update({ discord: { clientId: BUILT_IN_DISCORD_ID } });
+    expect((await open({ dir })).store.public.discord).toMatchObject(builtIn);
+  });
+
+  test('shares nothing on Discord until the listener has decided', async () => {
+    const { dir, store } = await open();
+    // Neither other settings nor an own ID are a yes, not even after a restart.
+    await store.update({ lyrics: { useLrclib: true }, discord: { clientId: '222' } });
+    expect((await open({ dir })).store.public.discord).toMatchObject({ enabled: false, isDecided: false });
+
+    await store.update({ discord: { enabled: true } });
+    expect((await open({ dir })).store.public.discord).toMatchObject({ enabled: true, isDecided: true });
+    await store.update({ discord: { enabled: false } });
+    expect((await open({ dir })).store.public.discord).toMatchObject({ enabled: false, isDecided: true });
+  });
+
+  test.each([
+    ['on by default, but never set up', { enabled: true }, { enabled: false, isDecided: false }],
+    ['set up with an ID', { enabled: true, clientId: '333' }, { enabled: true, isDecided: true }],
+    ['switched off', { enabled: false }, { enabled: false, isDecided: true }],
+  ])('understands an older version where Discord was %s', async (_name, saved, expected) => {
+    const dir = await tempDir();
+    await writeFile(join(dir, 'settings.json'), JSON.stringify({ discord: saved, lyrics: { useLrclib: false } }));
+    expect((await open({ dir })).store.public.discord).toMatchObject(expected);
   });
 
   test('changes only the settings named in a patch', async () => {

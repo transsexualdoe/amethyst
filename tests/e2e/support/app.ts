@@ -1,4 +1,5 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { _electron, type ElectronApplication, expect, type Locator, type Page, test as base } from '@playwright/test';
@@ -8,6 +9,9 @@ import { type AppleOptions, FakeApple } from './apple';
 const PROJECT = join(import.meta.dirname, '../../..');
 /** Milliseconds to wait for anything on the page. */
 const PATIENCE = 8_000;
+
+/** What the app saves once the question about Discord was answered with yes. */
+const SETTINGS = { discord: { enabled: true, isDecided: true }, lyrics: { useLrclib: false } };
 
 const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
 const seconds = (date: number) => Math.floor(date / 1_000);
@@ -25,6 +29,8 @@ export function developerToken({ days = 150 }: { days?: number } = {}): string {
 export interface LaunchOptions extends AppleOptions {
   /** Starts with a developer token already saved. */
   isSetUp?: boolean;
+  /** Starts as on a new PC, where the question about Discord is still open. Otherwise the answer was yes. */
+  isNew?: boolean;
   /** Signs in before the test starts. */
   isSignedIn?: boolean;
   /** Really plays through the speakers, which capturing the sound needs. */
@@ -66,9 +72,9 @@ export class RunningApp {
     return this.#app!;
   }
 
-  async start(): Promise<Page> {
+  async start(more: string[] = []): Promise<Page> {
     this.#app = await _electron.launch({
-      args: this.#arguments,
+      args: [...this.#arguments, ...more],
       cwd: PROJECT,
       env: {
         ...(process.env as Record<string, string>),
@@ -96,6 +102,17 @@ export class RunningApp {
 
   async stop(): Promise<void> {
     await this.#app?.close();
+    this.#app = undefined;
+  }
+
+  /** Ends it like the task manager does, even when its page hangs. */
+  async kill(): Promise<void> {
+    const main = this.#app!.process();
+    const ended = new Promise((resolve) => main.once('exit', resolve));
+    // On its own, the process of a page that hangs would go on.
+    if (process.platform === 'win32') spawnSync('taskkill', ['/PID', String(main.pid), '/T', '/F']);
+    else main.kill('SIGKILL');
+    await ended;
     this.#app = undefined;
   }
 
@@ -238,6 +255,7 @@ export const test = base.extend<Fixtures>({
       const profile = await mkdtemp(join(tmpdir(), 'amethyst-e2e-'));
       const app = new RunningApp(profile, discord.path, options);
       running.push(app);
+      if (!options.isNew) await writeFile(join(profile, 'settings.json'), JSON.stringify(SETTINGS));
       await app.start();
       if (options.isSetUp ?? true) await app.setUp();
       if (options.isSignedIn) await app.signIn();

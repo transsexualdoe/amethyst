@@ -12,6 +12,7 @@ import { ArtistsView } from '@/views/artists';
 import { BrowseView } from '@/views/browse';
 import { ListenNowView } from '@/views/listen-now';
 import { PlaylistView } from '@/views/playlist';
+import { PluginView } from '@/views/plugin';
 import { RadioView } from '@/views/radio';
 import { RecentlyAddedView } from '@/views/recently-added';
 import { SearchView } from '@/views/search';
@@ -88,5 +89,7 @@ function View({ route }: { route: Route }) {
       return <ArtistView id={route.id} />;
     case 'playlist':
       return <PlaylistView id={route.id} source={route.source} />;
+    case 'plugin':
+      return <PluginView id={route.id} />;
   }
 }

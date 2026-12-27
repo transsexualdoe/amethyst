@@ -72,8 +72,8 @@ function Album({ album, tracks, notes, artistId, shelves }: AlbumPage) {
       />
       <TrackTable label={album.title} tracks={tracks} columns={COLUMNS} numbers="track" />
       <div className="pt-8">
-        {shelves.map((shelf) => (
-          <Shelf key={shelf.title} {...shelf} />
+        {shelves.map((shelf, index) => (
+          <Shelf key={`${index}:${shelf.title}`} {...shelf} />
         ))}
       </div>
     </>

@@ -74,3 +74,8 @@ test('tells the artist from the uploader', () => {
     artist: 'Paper Lanterns',
   });
 });
+
+test('finds nothing when the answer lacks a name, which asking again would not change', async () => {
+  expect(await open(answer({ title: ' ' })).soundCloud.find('12345')).toBeNull();
+  expect(await open(answer({ author_name: '' })).soundCloud.find('12345')).toBeNull();
+});

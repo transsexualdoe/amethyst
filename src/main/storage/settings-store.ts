@@ -1,16 +1,24 @@
+import { BUILT_IN_DISCORD_ID } from '@shared/discord';
 import { DEFAULT_HAPTICS } from '@shared/haptics';
-import type { PublicSettings, SettingsPatch, ValueSource } from '@shared/settings';
+import type { DiscordIdSource, PublicSettings, SettingsPatch, ValueSource } from '@shared/settings';
 import { z } from 'zod';
 import { hapticsSettingsSchema } from '../schemas';
 import { JsonFile } from './json-file';
 
+const UNDECIDED_DISCORD = { enabled: false, isDecided: false };
 const DEFAULT_WEB_PLAYER = { enabled: true };
 const DEFAULT_FILES = { lookUp: true };
 
 const storedSettingsSchema = z.object({
   /** Encrypted by the operating system, then base64. */
   developerToken: z.string().optional(),
-  discord: z.object({ enabled: z.boolean(), clientId: z.string().optional() }),
+  discord: z
+    .object({ enabled: z.boolean(), isDecided: z.boolean().optional(), clientId: z.string().optional() })
+    .transform((saved) => {
+      // Older versions never asked. They were on by default, which did nothing without an ID.
+      const isDecided = saved.isDecided ?? (!saved.enabled || Boolean(saved.clientId));
+      return { ...saved, isDecided, enabled: saved.enabled && isDecided };
+    }),
   lyrics: z.object({ useLrclib: z.boolean() }),
   // Partly or fully missing in files from older versions.
   haptics: hapticsSettingsSchema
@@ -66,7 +74,7 @@ export class SettingsStore {
     const file = new JsonFile<StoredSettings>(options.path, {
       schema: storedSettingsSchema,
       fallback: () => ({
-        discord: { enabled: true },
+        discord: UNDECIDED_DISCORD,
         lyrics: { useLrclib: false },
         haptics: DEFAULT_HAPTICS,
         webPlayer: DEFAULT_WEB_PLAYER,
@@ -78,14 +86,12 @@ export class SettingsStore {
 
   /** What the page may see. The token is left out on purpose. */
   get public(): PublicSettings {
-    const savedId = this.#stored.discord.clientId;
-    const environmentId = this.#environment.discordClientId;
     return {
       developerToken: { source: sourceOf(this.#savedToken, this.#environment.developerToken) },
       discord: {
         enabled: this.#stored.discord.enabled,
-        clientId: savedId || environmentId || '',
-        clientIdSource: sourceOf(savedId, environmentId),
+        isDecided: this.#stored.discord.isDecided,
+        ...discordId(this.#stored.discord.clientId, this.#environment.discordClientId),
       },
       lyrics: { ...this.#stored.lyrics },
       haptics: { ...this.#stored.haptics },
@@ -105,7 +111,11 @@ export class SettingsStore {
   async update(patch: SettingsPatch): Promise<void> {
     await this.#save({
       ...this.#stored,
-      discord: { ...this.#stored.discord, ...withoutUndefined(patch.discord) },
+      discord: {
+        ...this.#stored.discord,
+        ...withoutUndefined(patch.discord),
+        ...(patch.discord?.enabled !== undefined && { isDecided: true }),
+      },
       lyrics: { ...this.#stored.lyrics, ...withoutUndefined(patch.lyrics) },
       haptics: { ...this.#stored.haptics, ...withoutUndefined(patch.haptics) },
       webPlayer: { ...this.#stored.webPlayer, ...withoutUndefined(patch.webPlayer) },
@@ -158,6 +168,13 @@ export class SettingsStore {
 function sourceOf(saved: string | null | undefined, environment: string | undefined): ValueSource {
   if (saved) return 'saved';
   return environment ? 'environment' : 'none';
+}
+
+function discordId(saved: string | undefined, environment: string | undefined) {
+  const clientId = saved || environment || BUILT_IN_DISCORD_ID;
+  let clientIdSource: DiscordIdSource = saved ? 'saved' : 'environment';
+  if (clientId === BUILT_IN_DISCORD_ID) clientIdSource = 'built-in';
+  return { clientId, clientIdSource };
 }
 
 function withoutUndefined<T extends object>(patch: T | undefined): Partial<T> {

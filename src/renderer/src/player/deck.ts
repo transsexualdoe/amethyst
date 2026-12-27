@@ -83,8 +83,8 @@ export class Deck implements MusicPlayer {
 
   playStation = (station: Station): Promise<void> => this.#invite(this.#engines.apple).playStation(station);
   playStationFor = (track: Track): Promise<void> => this.#invite(this.#engines.apple).playStationFor(track);
-  playNext = (tracks: readonly Track[]): Promise<void> => this.#enqueue('playNext', tracks);
-  playLater = (tracks: readonly Track[]): Promise<void> => this.#enqueue('playLater', tracks);
+  playNext = (tracks: readonly Track[]): Promise<number> => this.#enqueue('playNext', tracks);
+  playLater = (tracks: readonly Track[]): Promise<number> => this.#enqueue('playLater', tracks);
 
   async jumpTo(key: string): Promise<void> {
     await this.#withQueue?.jumpTo(key);
@@ -144,13 +144,13 @@ export class Deck implements MusicPlayer {
     return this.#active === web ? [web] : [apple, files];
   }
 
-  async #enqueue(place: 'playNext' | 'playLater', tracks: readonly Track[]): Promise<void> {
+  async #enqueue(place: 'playNext' | 'playLater', tracks: readonly Track[]): Promise<number> {
     const first = tracks[0];
-    if (!first) return;
+    if (!first) return 0;
     const engine = this.#engineFor(first);
-    if (this.snapshot.status === 'idle') return this.playTracks(tracks, { startIndex: 0 });
-    if (engine !== this.#active) throw musicError('mixed-queue');
-    await engine[place](tracks.filter((track) => this.#engineFor(track) === engine));
+    if (this.snapshot.status === 'idle') this.#invite(engine);
+    else if (engine !== this.#active) throw musicError('mixed-queue');
+    return engine[place](tracks.filter((track) => this.#engineFor(track) === engine));
   }
 
   #invite(engine: MusicPlayer): MusicPlayer {
@@ -175,7 +175,9 @@ export class Deck implements MusicPlayer {
       if (engine === this.#invited) this.#activate(engine);
       else if (snapshot.status === 'playing') void engine.stop();
     }
-    if (engine === this.#active) this.#announce();
+    if (engine !== this.#active) return;
+    if (engine !== web) this.#shareModes(snapshot);
+    this.#announce();
   }
 
   #activate(engine: PlaybackEngine): void {
@@ -199,6 +201,16 @@ export class Deck implements MusicPlayer {
     for (const engine of [apple, files]) {
       if (engine.snapshot.volume !== volume) engine.setVolume(volume);
       if (engine.snapshot.muted !== muted) engine.setMuted(muted);
+    }
+  }
+
+  /** A list can be started with shuffle on, which then counts for the other engine too. */
+  #shareModes({ shuffle, repeat }: PlayerSnapshot): void {
+    const { apple, files } = this.#engines;
+    for (const engine of [apple, files]) {
+      if (engine === this.#active) continue;
+      if (engine.snapshot.shuffle !== shuffle) engine.setShuffle(shuffle);
+      if (engine.snapshot.repeat !== repeat) engine.setRepeat(repeat);
     }
   }
 

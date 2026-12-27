@@ -1,3 +1,5 @@
+import { join } from 'node:path';
+import { mp3, put } from '../support/audio-files';
 import { columnOf, expect, test } from './support/app';
 
 test('searches Apple Music once per pause, and the library at once', async ({ launch }) => {
@@ -26,6 +28,22 @@ test('searches Apple Music once per pause, and the library at once', async ({ la
   await page.getByRole('searchbox', { name: 'Search' }).fill('zzzz');
   await expect(page.getByText('Nothing on Apple Music matches “zzzz”', { exact: false })).toBeVisible();
   expect(app.errors).toEqual([]);
+});
+
+test('finds songs in the library by a single character', async ({ launch }) => {
+  const app = await launch({ isSetUp: false });
+  const { page } = app;
+  const folder = join(app.profile, 'My Music');
+  await put(join(folder, '1.mp3'), mp3({ title: '愛', artist: 'Juniper Static' }));
+  await put(join(folder, '2.mp3'), mp3({ title: 'First Light', artist: 'Juniper Static' }));
+  await app.electron.evaluate(({ dialog }, path) => {
+    dialog.showOpenDialog = (async () => ({ canceled: false, filePaths: [path] })) as never;
+  }, folder);
+  await app.button('Add a Folder…').click();
+  await expect(app.row('Songs', 'First Light')).toBeVisible();
+  await page.getByRole('searchbox', { name: 'Search' }).fill('愛');
+  await expect(app.row('In Your Library', '愛')).toBeVisible();
+  await expect(app.row('In Your Library', 'First Light')).toBeHidden();
 });
 
 test('says so when the internet is gone, and tries again', async ({ launch }) => {

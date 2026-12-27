@@ -83,6 +83,12 @@ describe('LyricsSource', () => {
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
+  test('leaves out a length that is not known, which LRCLIB would refuse', async () => {
+    const { fetch, source } = open({ useLrclib: true });
+    await source.find({ ...song, durationMs: 0 }, true);
+    expect(fetch.mock.calls[0]![0].searchParams.has('duration')).toBe(false);
+  });
+
   test('reports a lost connection and tries again next time', async () => {
     let online = false;
     const { find } = open({

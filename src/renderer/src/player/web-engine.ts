@@ -1,3 +1,4 @@
+import { isSameTrack } from '@shared/track';
 import type { WebPlayerCommand, WebPlayerState } from '@shared/web-player';
 import type { PlayerSnapshot, QueueEntry } from '@/musickit/player';
 import type { RepeatMode } from '@/musickit/types';
@@ -78,9 +79,12 @@ export class WebEngine implements PlaybackEngine {
     this.#gapSince = null;
     const { track, isPreview, durationMs } = state;
     const known = this.#snapshot.current;
-    const current = known && known.track.id === track.id ? known : this.#newEntry(state);
-    const isStale = state.status !== 'paused' && Date.now() < this.#pausedUntil && current === known;
-    this.#syncClock(state, current === known);
+    const isSameSong = known?.track.id === track.id;
+    // The page may learn more about a song while it plays, such as its cover.
+    const renewed = isSameSong && (isSameTrack(known.track, track) ? known : { ...known, track });
+    const current = renewed || this.#newEntry(state);
+    const isStale = state.status !== 'paused' && Date.now() < this.#pausedUntil && isSameSong;
+    this.#syncClock(state, isSameSong);
     this.#publish({ status: isStale ? 'paused' : state.status, current, isPreview, durationMs, shuffle, repeat });
   }
 

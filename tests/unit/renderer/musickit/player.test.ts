@@ -139,6 +139,46 @@ describe('when songs fail', () => {
     expect(now()).toBe('D');
   });
 
+  test('repeating all goes on at the top when the last song is refused', async () => {
+    const { instance, player, now } = open();
+    instance.refused.set('id-C', unavailable);
+    player.setRepeat('all');
+    await player.playTracks(songs('ABC'), { startIndex: 1 });
+    await player.next();
+    expect(now()).toBe('A');
+    await player.next();
+    await instance.finishSong();
+    await settle();
+    expect(now()).toBe('A');
+    expect(player.snapshot.status).toBe('playing');
+  });
+
+  test('repeating all ends when every song is refused', async () => {
+    const { instance, player } = open();
+    player.setRepeat('all');
+    await player.playTracks(songs('ABC'), { startIndex: 0 });
+    instance.failure = unavailable;
+    instance.calls.length = 0;
+    await expect(player.next()).rejects.toMatchObject({ code: 'unavailable' });
+    expect(instance.calls.filter((call) => call.startsWith('change'))).toHaveLength(3);
+    expect(player.snapshot.status).toBe('idle');
+  });
+
+  test('repeating all does not go round for ever when songs start but then fail', async () => {
+    const { instance, player } = open();
+    player.setRepeat('all');
+    let failures = 0;
+    player.onError(() => (failures += 1));
+    await player.playTracks(songs('AB'), { startIndex: 0 });
+    for (let round = 0; round < 30 && player.snapshot.status !== 'idle'; round += 1) {
+      await instance.stop();
+      instance.emit('mediaPlaybackError', unavailable);
+      await settle();
+    }
+    expect(player.snapshot.status).toBe('idle');
+    expect(failures).toBeLessThanOrEqual(10);
+  });
+
   test('gives up after several refusals in a row', async () => {
     const { instance, player } = open();
     await player.playTracks(songs('ABCDEFGHIJKLMN'), { startIndex: 0 });

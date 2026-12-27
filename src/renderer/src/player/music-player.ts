@@ -32,8 +32,9 @@ export interface MusicPlayer extends PlaybackEngine {
   playStation(station: Station): Promise<void>;
   playStationFor(track: Track): Promise<void>;
   jumpTo(key: string): Promise<void>;
-  playNext(tracks: readonly Track[]): Promise<void>;
-  playLater(tracks: readonly Track[]): Promise<void>;
+  /** Both say how many of the songs were added. */
+  playNext(tracks: readonly Track[]): Promise<number>;
+  playLater(tracks: readonly Track[]): Promise<number>;
   move(key: string, overKey: string): void;
   remove(keys: readonly string[]): void;
   clearUpcoming(): void;

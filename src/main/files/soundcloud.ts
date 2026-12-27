@@ -1,6 +1,7 @@
 import { basename, extname } from 'node:path';
 import { z } from 'zod';
 import { isSameArtist, normal, partsOf } from './details';
+import { tidyArtist } from './tidy-name';
 
 const ADDRESS = 'https://soundcloud.com/oembed';
 const TIMEOUT_MS = 15_000;
@@ -46,7 +47,8 @@ export function songFromName(path: string): SoundCloudSong | null {
 /** Many uploads are named “Artist - Title” by someone else. Otherwise the uploader is the artist. */
 export function nameFrom(title: string, uploader: string): { title: string; artist: string } {
   const parts = partsOf(title);
-  if (parts.length === 1) return { title: parts[0]!, artist: uploader };
+  const artist = tidyArtist(uploader);
+  if (parts.length === 1) return { title: parts[0]!, artist };
   const [first, ...rest] = parts;
   const last = parts.at(-1)!;
   if (isSameArtist(last, uploader) && !isSameArtist(first!, uploader)) {
@@ -79,7 +81,10 @@ export class SoundCloud {
     const response = await this.#fetch(url.href, { signal: AbortSignal.timeout(TIMEOUT_MS), credentials: 'omit' });
     if (NOT_THERE.has(response.status)) return null;
     if (!response.ok) throw new Error(`SoundCloud answered with ${response.status}`);
-    const { title, author_name: uploader, thumbnail_url: artworkUrl } = answerSchema.parse(await response.json());
+    const answer = answerSchema.safeParse(await response.json());
+    // A song without a name stays without one, however often it is asked for.
+    if (!answer.success) return null;
+    const { title, author_name: uploader, thumbnail_url: artworkUrl } = answer.data;
     const ending = ` by ${uploader}`;
     return {
       title: title.endsWith(ending) ? title.slice(0, -ending.length).trim() || title : title,

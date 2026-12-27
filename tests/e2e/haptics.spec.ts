@@ -216,10 +216,6 @@ test('may capture sound only while it is on and follows the sound', async ({ lau
 
 test('Discord never hears about it', async ({ launch, intiface, discord }) => {
   const app = await launch();
-  await app.button('Settings').click();
-  await app.page.getByLabel('Application ID').fill('1234567890123456789');
-  await app.page.keyboard.press('Enter');
-  await app.page.keyboard.press('Escape');
   await turnOn(app, intiface);
   await play(app);
   await expect.poll(() => intiface.isMoving).toBe(true);

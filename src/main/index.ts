@@ -1,8 +1,9 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { CHANNELS } from '@shared/bridge';
+import { SAFE_MODE_SWITCH } from '@shared/plugins';
 import * as electron from 'electron';
-import { app, dialog, Menu, safeStorage, session, type BrowserWindow } from 'electron';
+import { app, dialog, Menu, protocol, safeStorage, session, shell, type BrowserWindow } from 'electron';
 import { APP_ORIGIN, serveApp } from './app-protocol';
 import { connectToDiscord } from './discord/connection';
 import { PresenceManager } from './discord/presence-manager';
@@ -13,10 +14,12 @@ import { ItunesSearch } from './files/itunes';
 import { MusicBrainz } from './files/musicbrainz';
 import { MusicFiles, savedLibrarySchema } from './files/music-files';
 import { readSong } from './files/read-song';
-import { allowFilesScheme, serveFiles } from './files/serve';
+import { filesScheme, serveFiles } from './files/serve';
 import { SoundCloud } from './files/soundcloud';
 import { Haptics } from './haptics/haptics';
 import { registerIpc } from './ipc';
+import { Plugins } from './plugins/plugins';
+import { pluginsScheme, servePlugins } from './plugins/serve';
 import { isAllowedPermission } from './security';
 import { withSplash } from './splash';
 import { JsonFile } from './storage/json-file';
@@ -40,7 +43,7 @@ if (!app.isPackaged && !app.commandLine.hasSwitch('user-data-dir')) {
   app.setPath('userData', `${app.getPath('userData')}-dev`);
 }
 app.setAppUserModelId(APP_ID);
-allowFilesScheme();
+protocol.registerSchemesAsPrivileged([filesScheme, pluginsScheme]);
 
 if (app.requestSingleInstanceLock()) {
   app.on('second-instance', () => {
@@ -70,7 +73,7 @@ async function start(): Promise<void> {
   const devServer = app.isPackaged ? undefined : process.env['ELECTRON_RENDERER_URL'];
   const appOrigin = devServer ? new URL(devServer).origin : APP_ORIGIN;
 
-  const [settings, playCounts, tempos, drm] = await Promise.all([
+  const [settings, playCounts, tempos, plugins, drm] = await Promise.all([
     SettingsStore.open({
       path: join(userData, 'settings.json'),
       environment: environment,
@@ -82,6 +85,13 @@ async function start(): Promise<void> {
     }),
     PlayCounts.open(join(userData, 'plays.json')),
     Tempos.open(join(userData, 'tempos.json')),
+    Plugins.open({
+      folder: join(userData, 'plugins'),
+      statePath: join(userData, 'plugins.json'),
+      appVersion: app.getVersion(),
+      isSafeMode: app.commandLine.hasSwitch(SAFE_MODE_SWITCH),
+      discard: (path) => shell.trashItem(path),
+    }),
     withSplash(prepareDrm((electron as { components?: ComponentUpdater }).components)),
   ]);
   const playlists = openLocalPlaylists(join(userData, 'playlists.json'));
@@ -112,13 +122,14 @@ async function start(): Promise<void> {
     findCover: (track) => musicBrainz.findCover(track),
   });
   const library = new JsonFile(join(userData, 'itunes-library.json'), { schema: savedLibrarySchema, fallback: () => null });
-  files.setLibrary(await library.read());
+  files.setLibrary(await library.read(), { isNew: false });
   const webPlayer = new WebPlayer({ onState: (state) => send(CHANNELS.webPlayerState, state) });
 
   if (!devServer) serveApp(join(import.meta.dirname, '../renderer'));
   serveFiles(files, appOrigin);
+  servePlugins(plugins, appOrigin);
   limitPermissions(appOrigin, haptics);
-  registerIpc({ appOrigin, details, drm, files, haptics, library, playCounts, playlists, presence, settings, tempos, webPlayer });
+  registerIpc({ appOrigin, details, drm, files, haptics, library, playCounts, playlists, plugins, presence, settings, tempos, webPlayer });
   finishBeforeQuitting([
     async () => details.dispose(),
     () => haptics.dispose(),
@@ -128,6 +139,7 @@ async function start(): Promise<void> {
     () => playlists.settled(),
     () => tempos.settled(),
     () => files.settled(),
+    () => plugins.settled(),
     () => library.settled(),
   ]);
 

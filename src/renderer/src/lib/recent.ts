@@ -14,15 +14,17 @@ export function recentItems(albums: readonly Album[], songs: readonly Track[]): 
 /** Sorts things into “Today”, “Yesterday” and so on, newest first. Groups without anything are left out. */
 export function groupByDateAdded<T extends { dateAdded?: string }>(items: readonly T[], now: Date): DateGroup<T>[] {
   const [year, month, day] = [now.getFullYear(), now.getMonth(), now.getDate()];
-  const yearAgo = new Date(year - 1, month, day);
+  /** The same day of an earlier month, or its last day when it is shorter. */
+  const monthsAgo = (count: number) => new Date(year, month - count, Math.min(day, new Date(year, month - count + 1, 0).getDate()));
+  const yearAgo = monthsAgo(12);
   const spans: [label: string, start: Date][] = [
     ['Today', new Date(year, month, day)],
     ['Yesterday', new Date(year, month, day - 1)],
     ['Last 3 Days', new Date(year, month, day - 3)],
     ['Last Week', new Date(year, month, day - 7)],
-    ['Last Month', new Date(year, month - 1, day)],
-    ['Last 3 Months', new Date(year, month - 3, day)],
-    ['Last 6 Months', new Date(year, month - 6, day)],
+    ['Last Month', monthsAgo(1)],
+    ['Last 3 Months', monthsAgo(3)],
+    ['Last 6 Months', monthsAgo(6)],
     ['Last Year', yearAgo],
   ];
   const labelOf = (time: number) => {

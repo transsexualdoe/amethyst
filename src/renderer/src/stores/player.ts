@@ -22,8 +22,9 @@ export interface PlayerState extends PlayerSnapshot {
   previous(): Promise<void>;
   jumpTo(key: string): Promise<void>;
   seek(seconds: number): Promise<void>;
-  playNext(tracks: readonly Track[]): Promise<boolean>;
-  playLater(tracks: readonly Track[]): Promise<boolean>;
+  /** Both say how many of the songs were added. */
+  playNext(tracks: readonly Track[]): Promise<number>;
+  playLater(tracks: readonly Track[]): Promise<number>;
   move(key: string, overKey: string): void;
   removeFromQueue(keys: readonly string[]): void;
   clearUpcoming(): void;
@@ -54,14 +55,13 @@ export function createPlayerStore({ player, playCounts, publish, countPlay, repo
   player.setShuffle(saved.shuffle);
   player.setRepeat(saved.repeat);
 
-  /** Reports a failure instead of passing it on, and says whether it worked. */
-  const attempt = async (work: Promise<void>): Promise<boolean> => {
+  /** Reports a failure instead of passing it on. */
+  const attempt = async <T>(work: Promise<T>): Promise<T | undefined> => {
     try {
-      await work;
-      return true;
+      return await work;
     } catch (error) {
       report(toMusicError(error), null);
-      return false;
+      return undefined;
     }
   };
 
@@ -77,8 +77,8 @@ export function createPlayerStore({ player, playCounts, publish, countPlay, repo
     previous: async () => void (await attempt(player.previous())),
     jumpTo: async (key) => void (await attempt(player.jumpTo(key))),
     seek: async (seconds) => void (await attempt(player.seek(seconds))),
-    playNext: (tracks) => attempt(player.playNext(tracks)),
-    playLater: (tracks) => attempt(player.playLater(tracks)),
+    playNext: async (tracks) => (await attempt(player.playNext(tracks))) ?? 0,
+    playLater: async (tracks) => (await attempt(player.playLater(tracks))) ?? 0,
     move: (key, overKey) => player.move(key, overKey),
     removeFromQueue: (keys) => player.remove(keys),
     clearUpcoming: () => player.clearUpcoming(),

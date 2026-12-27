@@ -74,13 +74,16 @@ function Browser() {
     view.current!.reload();
   };
 
+  // Without a connection this fails, which `did-fail-load` reports as well.
+  const goToStart = () => void view.current!.loadURL(WEB_PLAYER_URL).catch(() => undefined);
+
   return (
     <>
       <div className="flex h-10 shrink-0 items-center gap-1 border-b border-line px-3">
         <IconButton icon={ChevronLeft} label="Previous page" disabled={!history.back} onClick={() => view.current!.goBack()} />
         <IconButton icon={ChevronRight} label="Next page" disabled={!history.forward} onClick={() => view.current!.goForward()} />
         <IconButton icon={RotateCw} label="Reload" size={14} onClick={retry} />
-        <IconButton icon={House} label="Start page" size={14} onClick={() => void view.current!.loadURL(WEB_PLAYER_URL)} />
+        <IconButton icon={House} label="Start page" size={14} onClick={goToStart} />
         <p className="ml-2 truncate text-xs text-faint">music.apple.com, Apple’s own web player</p>
       </div>
       <div className="relative min-h-0 flex-1">

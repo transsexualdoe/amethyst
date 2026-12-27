@@ -109,6 +109,8 @@ export class PlayerController {
   #station: Station | null = null;
   #onAir: QueueEntry | null = null;
   #liveStopped = false;
+  /** Songs that failed after they seemed to start, since the last one that played to its end. */
+  #failedInARow = 0;
   /** Whether “nothing is playing” is final, rather than a gap between songs. */
   #ended = true;
 
@@ -301,16 +303,17 @@ export class PlayerController {
 
   // Editing the queue
 
-  async playNext(tracks: readonly Track[]): Promise<void> {
-    await this.#enqueue(tracks, (rows, added, position) => [
+  /** Says how many songs were added, because some may not be playable. */
+  async playNext(tracks: readonly Track[]): Promise<number> {
+    return this.#enqueue(tracks, (rows, added, position) => [
       ...rows.slice(0, position + 1),
       ...added,
       ...rows.slice(position + 1),
     ]);
   }
 
-  async playLater(tracks: readonly Track[]): Promise<void> {
-    await this.#enqueue(tracks, (rows, added) => [...rows, ...added]);
+  async playLater(tracks: readonly Track[]): Promise<number> {
+    return this.#enqueue(tracks, (rows, added) => [...rows, ...added]);
   }
 
   /** Moves one row to where another row is now. */
@@ -454,19 +457,26 @@ export class PlayerController {
     }, target);
   }
 
-  /** Goes to a queue row, and on to later ones if Apple refuses it. */
-  async #advance(index: number): Promise<void> {
+  /** Goes to a queue row, and on to later ones if Apple refuses it, but not past `first` again. */
+  async #advance(index: number, first = index): Promise<void> {
     for (let refusals = 1; ; refusals += 1) {
       const target = this.#targetAt(index);
       try {
         await this.#begin(target);
         return;
       } catch (error) {
-        const isLast = index + 1 >= target.entries.length;
+        const next = this.#rowAfter(index, target.entries.length);
+        const isLast = next === null || next === first;
         if (!isRefusal(error as MusicError) || refusals >= MAX_REFUSALS || isLast || this.#target) throw error;
-        index += 1;
+        index = next;
       }
     }
+  }
+
+  /** The row that comes next by itself; `null` at the end. */
+  #rowAfter(index: number, length: number): number | null {
+    if (index + 1 < length) return index + 1;
+    return this.#repeat === 'all' && length > 0 ? 0 : null;
   }
 
   #run(work: (music: MusicKitPlayer) => Promise<unknown>, target: Target | null = null): Promise<void> {
@@ -520,11 +530,14 @@ export class PlayerController {
   async #enqueue(
     tracks: readonly Track[],
     place: (rows: QueueEntry[], added: QueueEntry[], position: number) => QueueEntry[],
-  ): Promise<void> {
+  ): Promise<number> {
     const music = this.#connected();
-    if (this.#snapshot.status === 'idle') return this.playTracks(tracks, { startIndex: 0 });
-    if (this.#station) throw musicError('refused');
     const playable = tracks.filter((track) => (music.isAuthorized ? track.playParams : track.previewUrl));
+    if (this.#snapshot.status === 'idle') {
+      await this.playTracks(tracks, { startIndex: 0 });
+      return playable.length;
+    }
+    if (this.#station) throw musicError('refused');
     if (playable.length === 0) throw musicError(music.isAuthorized ? 'unavailable' : 'sign-in-required');
 
     const added = playable.map((track) => this.#newEntry(track));
@@ -537,6 +550,7 @@ export class PlayerController {
       }
       this.#arrange(music, place(rows, added, position));
     });
+    return added.length;
   }
 
   /**
@@ -603,6 +617,7 @@ export class PlayerController {
     if (!music) return;
     // This state is brief, so it has to be caught as it happens.
     if (music.playbackState === S.completed && this.#busy === 0) this.#ended = true;
+    if (music.playbackState === S.ended) this.#failedInARow = 0;
     if (music.nowPlayingItem) this.#ended = false;
     this.#settleTimer ??= setTimeout(() => {
       this.#syncRows();
@@ -622,8 +637,12 @@ export class PlayerController {
     const failed = this.#station ? null : (entries[failedAt]?.track ?? current?.track ?? null);
     for (const listener of this.#errorListeners) listener(error, failed);
 
-    if (isRefusal(error) && !this.#station && failedAt + 1 < entries.length) {
-      this.#advance(failedAt + 1).catch((reason: unknown) => {
+    this.#failedInARow += 1;
+    const next = this.#rowAfter(failedAt, entries.length);
+    // Going round is only worth it while something plays.
+    const goesOn = next !== null && next !== failedAt && (next > failedAt || this.#failedInARow < MAX_REFUSALS);
+    if (isRefusal(error) && !this.#station && goesOn) {
+      this.#advance(next, failedAt).catch((reason: unknown) => {
         for (const listener of this.#errorListeners) listener(toMusicError(reason), null);
       });
       return;

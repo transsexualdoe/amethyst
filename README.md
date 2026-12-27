@@ -25,7 +25,7 @@ Download `Amethyst-Setup-….exe` from the [latest release](../../releases/lates
 The installer has no paid code-signing certificate, so Windows may warn about an unknown publisher. To check that your download is the published file, compare its SHA-256 with the one in the `.sha256` file of the same release:
 
 ```powershell
-Get-FileHash .\Amethyst-Setup-1.0.1.exe -Algorithm SHA256
+Get-FileHash .\Amethyst-Setup-1.0.2.exe -Algorithm SHA256
 ```
 
 The first start downloads Widevine, the DRM component, from Google.
@@ -56,6 +56,7 @@ The rest is optional.
 If a file lacks its artist, album, genre, year or cover, Amethyst looks for them with Apple's public song search. Downloads from SoundCloud, whose names end in a number such as `[2082129306]`, get the cover of their upload. Covers that neither has come from [MusicBrainz](https://musicbrainz.org) and its Cover Art Archive. None of them needs a key or account.
 
 - **How it works.** It searches with the tags there are, or with the file name if there are none. `Artist - Title.mp3` works best. A result only counts if the title matches, and the artist, album, folder name or length does too. Otherwise the song stays as it is.
+- **Decorated names.** Names of files without tags are shown without their ornaments. When a row of them divides a name, as in `ARTIST ⊹₊ ˚‧︵‿₊୨ ᰔ ୧₊‿︵‧ ˚ ₊⊹ TITLE ⊹₊ ˚‧ anything else`, the first part is the artist, the second is the title, and the rest is dropped. The files themselves stay as they are.
 - **What is sent.** The title, artist, album or file name of songs with missing details, and your country, go to itunes.apple.com. For downloads from SoundCloud, the number goes to soundcloud.com. The title and artist of songs that still have no cover go to musicbrainz.org. Covers are loaded from where they were found whenever they are shown.
 - **What changes.** Only what Amethyst shows. Your files are never changed, and tags they already have always win.
 - **How long it takes.** Covers from SoundCloud take a little under a second each, newest songs first. MusicBrainz is asked last, about once a second. Apple allows about 20 searches a minute. Songs without an artist come first, and songs of one album usually share a search. It runs in the background and goes on at the next start.
@@ -92,11 +93,9 @@ Run the last command again whenever `npm install` has replaced Electron.
 
 ### Discord status
 
-1. Open the [Discord Developer Portal](https://discord.com/developers/applications) and choose **New Application**. Its name is what friends see after "Listening to".
-2. Copy the **Application ID** from *General Information*.
-3. Paste it into the app under *Settings → Discord*, or put it in `.env` as `DISCORD_CLIENT_ID`.
+There is nothing to set up. Amethyst asks once, at the first start, whether to show your music on Discord. Nothing is shared before you say yes. Then, while Discord runs on the same PC, friends see "Listening to Amethyst" with the song. *Settings → Discord → Show what I'm listening to* changes your answer at any time. If nothing shows up in Discord, turn on *Share my activity* in its activity privacy settings. Covers stored in your own files are not shown there, because Discord can only load pictures from the web. Covers found online are.
 
-No bot, secret or uploaded picture is needed. If nothing shows up in Discord, turn on *Share my activity* in its activity privacy settings. Covers stored in your own files are not shown there, because Discord can only load pictures from the web. Covers found online are.
+Amethyst comes with its own Discord application ID, so that nobody has to make one. To show another name after "Listening to", make an application in the [Discord Developer Portal](https://discord.com/developers/applications) and copy its **Application ID** from *General Information*. Then choose *Settings → Discord → Change…*, click through the warning and paste it, or put it in `.env` as `DISCORD_CLIENT_ID`. *Use Amethyst's* goes back.
 
 ### Apple developer token
 
@@ -131,6 +130,26 @@ With a token, Apple Music plays in Amethyst's own pages instead of Apple's websi
 The token lasts 180 days. Run the same command again when Settings says it is running out. To paste a token into the app instead, run `npm run token` without `--write`.
 
 The `.p8` file is a secret. Never commit it, share it, or paste it into the app.
+
+## Plugins
+
+> [!WARNING]
+> Plugins are still in development. A plugin can break your copy of Amethyst, so that you have to install it again. Nobody checks plugins, so only use ones from people you trust.
+
+Plugins add features, much like in Obsidian. They are off until you click through a warning under *Settings → Plugins → Use plugins*. Then:
+
+1. Under *Import a plugin*, choose the zip file or the folder of the plugin.
+2. Turn it on with its switch. Some have an *Options* button beside it.
+
+**Ctrl + P** lists the commands of your plugins. To update a plugin, import the new version; it keeps its data. *Remove* moves a plugin and its data to the Recycle Bin.
+
+**If Amethyst no longer works.** A plugin that hangs Amethyst while it starts is switched off at the next start. If something else is wrong, close Amethyst and start it without any plugins, then remove the one to blame:
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\Amethyst\Amethyst.exe" --safe-mode
+```
+
+**Make your own.** One text file is enough, without any tools. The [guide for plugin authors](docs/plugins/README.md) starts with a plugin of ten lines and comes with a complete example.
 
 ## Haptic devices
 
@@ -176,7 +195,7 @@ If the sound cannot be captured, or a playing song stays silent for three second
 
 The end-to-end tests load the real MusicKit, so they need the internet. Apple's servers, its web player and song search, Discord and Intiface are replaced by stand-ins, and no account is used.
 
-An installed copy does not read `.env`. Paste the Application ID, and the token if you have one, into it once.
+An installed copy does not read `.env`. If you have a token, paste it into the app once.
 
 ## Shortcuts
 
@@ -187,6 +206,8 @@ An installed copy does not read `.env`. Paste the Application ID, and the token 
 | Ctrl + ↑ / ↓ | Volume |
 | Ctrl + F | Search |
 | Ctrl + , | Settings |
+| Ctrl + P | Commands of plugins, once they are allowed |
+| Ctrl + Shift + I | Developer tools, once plugins are allowed |
 | Alt + ← / → | Back or forward |
 | Enter | Play the selected song |
 | Delete | Remove the selected songs from a playlist |
@@ -213,10 +234,12 @@ amethyst/
 ├─ build/installer.nsh       look of the installer, with its pages in build/installer/
 ├─ build/                    app icon
 ├─ scripts/                  token maker and DRM signing
+├─ docs/plugins/             guide for plugin authors, types and an example
 ├─ src/
 │  ├─ main/                  main process: window, security, DRM, IPC
 │  │  ├─ discord/            Rich Presence: connection, activity, rate limit
 │  │  ├─ files/              music folders, tags, missing details, sending songs to the page
+│  │  ├─ plugins/            importing plugins, which are on, sending them to the page
 │  │  ├─ web-player/         Apple's web player: what it may do, reading and controlling it
 │  │  ├─ haptics/            connection to Intiface, intensity limit, safety stops
 │  │  └─ storage/            settings, playlists, play counts and tempos on disk
@@ -228,6 +251,7 @@ amethyst/
 │     ├─ player/             joins the three sources to one player
 │     ├─ stores/             state (Zustand)
 │     ├─ lyrics/             lyric formats and sources
+│     ├─ plugins/            runs plugins, and what they can use
 │     ├─ haptics/            sound analysis, tap tempo, patterns, choice of mode
 │     ├─ app/                start-up, menus, actions, shortcuts
 │     ├─ components/         player, library, playlists, settings, basics

@@ -2,8 +2,9 @@ import { CHANNELS, type Bootstrap, type DrmStatus, type TokenResult } from '@sha
 import { cleanDeveloperToken } from '@shared/developer-token';
 import type { LibraryChoice } from '@shared/files';
 import type { LocalPlaylist } from '@shared/local-playlists';
+import type { ImportResult, PluginsReport } from '@shared/plugins';
 import type { PublicSettings } from '@shared/settings';
-import { readFile } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { basename } from 'node:path';
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron';
 import { z } from 'zod';
@@ -12,6 +13,7 @@ import { parseItunesLibrary } from './files/itunes-library';
 import type { MusicFiles, SavedLibrary } from './files/music-files';
 import type { Haptics } from './haptics/haptics';
 import type { PresenceManager } from './discord/presence-manager';
+import type { Plugins } from './plugins/plugins';
 import {
   developerTokenSchema,
   externalUrlSchema,
@@ -21,6 +23,10 @@ import {
   lookupSchema,
   playbackSnapshotSchema,
   playCountKeySchema,
+  pluginDataSchema,
+  pluginIdSchema,
+  pluginSourceSchema,
+  pluginTurnSchema,
   settingsPatchSchema,
   tempoEntrySchema,
   webPlayerCommandSchema,
@@ -41,6 +47,7 @@ export interface Services {
   library: JsonFile<SavedLibrary>;
   playCounts: PlayCounts;
   playlists: JsonFile<LocalPlaylist[]>;
+  plugins: Plugins;
   presence: PresenceManager;
   settings: SettingsStore;
   tempos: Tempos;
@@ -49,7 +56,7 @@ export interface Services {
 
 /** Answers the page. Every message is checked for who sent it and what is in it. */
 export function registerIpc(services: Services): void {
-  const { appOrigin, details, drm, files, haptics, library, playCounts, playlists, presence, settings, tempos, webPlayer } =
+  const { appOrigin, details, drm, files, haptics, library, playCounts, playlists, plugins, presence, settings, tempos, webPlayer } =
     services;
 
   function handle<Input, Output>(
@@ -63,19 +70,23 @@ export function registerIpc(services: Services): void {
     });
   }
 
-  handle(CHANNELS.bootstrap, z.undefined(), async (): Promise<Bootstrap> => ({
-    appVersion: app.getVersion(),
-    platform: process.platform === 'win32' || process.platform === 'darwin' ? process.platform : 'linux',
-    settings: settings.public,
-    developerToken: settings.developerToken,
-    presence: presence.status,
-    drm,
-    playlists: await playlists.read(),
-    playCounts: playCounts.all(),
-    haptics: haptics.report,
-    tempos: tempos.all(),
-    files: files.report,
-  }));
+  handle(CHANNELS.bootstrap, z.undefined(), async (): Promise<Bootstrap> => {
+    await plugins.begin();
+    return {
+      appVersion: app.getVersion(),
+      platform: process.platform === 'win32' || process.platform === 'darwin' ? process.platform : 'linux',
+      settings: settings.public,
+      developerToken: settings.developerToken,
+      presence: presence.status,
+      drm,
+      playlists: await playlists.read(),
+      playCounts: playCounts.all(),
+      haptics: haptics.report,
+      tempos: tempos.all(),
+      files: files.report,
+      plugins: plugins.report,
+    };
+  });
 
   handle(CHANNELS.updateSettings, settingsPatchSchema, async (patch): Promise<PublicSettings> => {
     await settings.update(patch);
@@ -139,6 +150,38 @@ export function registerIpc(services: Services): void {
     files.setLibrary(null);
   });
   handle(CHANNELS.controlWebPlayer, webPlayerCommandSchema, (command) => webPlayer.control(command));
+
+  /** Changes something about the plugins, and answers with how they are then. */
+  const change = async (work: Promise<void>): Promise<PluginsReport> => {
+    await work;
+    return plugins.report;
+  };
+  handle(CHANNELS.allowPlugins, z.boolean(), (isAllowed) => change(plugins.allow(isAllowed)));
+  handle(CHANNELS.turnPlugin, pluginTurnSchema, ({ id, isOn }) => change(plugins.turn(id, isOn)));
+  handle(CHANNELS.removePlugin, pluginIdSchema, (id) => change(plugins.remove(id)));
+  handle(CHANNELS.rescanPlugins, z.undefined(), () => change(plugins.scan()));
+  handle(CHANNELS.importPlugin, pluginSourceSchema, async (source) => {
+    const path = await choose({
+      title: source === 'zip' ? 'Choose the zip file of a plugin' : 'Choose the folder of a plugin',
+      buttonLabel: 'Import',
+      defaultPath: app.getPath('downloads'),
+      ...(source === 'zip'
+        ? { filters: [{ name: 'Plugin', extensions: ['zip'] }], properties: ['openFile'] }
+        : { properties: ['openDirectory'] }),
+    });
+    const result: ImportResult = path ? await plugins.importFrom(path) : { state: 'cancelled' };
+    return { result, report: plugins.report };
+  });
+  handle(CHANNELS.setStartingPlugin, pluginIdSchema.nullable(), (id) => plugins.setStarting(id));
+  handle(CHANNELS.loadPluginData, pluginIdSchema, (id) => plugins.loadData(id));
+  handle(CHANNELS.savePluginData, pluginDataSchema, ({ id, json }) => plugins.saveData(id, json));
+  handle(CHANNELS.openPluginsFolder, z.undefined(), async () => {
+    await mkdir(plugins.folder, { recursive: true });
+    await shell.openPath(plugins.folder);
+  });
+  handle(CHANNELS.openDevTools, z.undefined(), () => {
+    if (plugins.report.isAllowed) BrowserWindow.getAllWindows()[0]?.webContents.openDevTools({ mode: 'detach' });
+  });
   handle(CHANNELS.openExternal, externalUrlSchema, (url) => shell.openExternal(url));
 
   ipcMain.on(CHANNELS.driveHaptics, (event, input: unknown) => {

@@ -3,7 +3,8 @@ import { type LyricLine, type Lyrics, plainLyrics } from './model';
 const TIMED_LINE = /^\s*((?:\[\d+:\d{1,2}(?:[.:]\d+)?\]\s*)+)(.*)$/;
 const TIME = /\[(\d+):(\d{1,2})(?:[.:](\d+))?\]/g;
 const WORD_TIME = /<\d+:\d{1,2}(?:[.:]\d+)?>/g;
-const DETAIL = /^\s*\[([a-z#]+):(.*)\]\s*$/i;
+/** Only the names the format knows: “[Chorus: Somebody]” is part of the lyrics. */
+const DETAIL = /^\s*\[(al|ar|au|by|id|la|length|lr|offset|re|ti|tool|ve|#):(.*)\]\s*$/i;
 /** The format does not say when the last line ends. */
 const LAST_LINE_MS = 5_000;
 

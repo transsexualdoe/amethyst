@@ -1,4 +1,4 @@
-import { rename, rm, utimes } from 'node:fs/promises';
+import { readFile, rename, rm, utimes, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { FilesReport } from '@shared/files';
@@ -64,6 +64,55 @@ describe('music files', () => {
     await files.scan();
     expect(read).toHaveBeenCalledTimes(2);
     expect(titles(files)).toEqual(['New', 'One, again']);
+  });
+
+  test('reads songs once more when an older version could not tell how long they are', async () => {
+    const before = await MusicFiles.open(join(root, 'files.json'), {
+      onChange: () => undefined,
+      read: async (path) => {
+        const reading = await readSong(path);
+        return { ...reading, track: { ...reading.track, durationMs: 0 } };
+      },
+    });
+    await before.addFolder(music);
+    await before.settled();
+    const saved = JSON.parse(await readFile(join(root, 'files.json'), 'utf8')) as { songs: Record<string, unknown>[] };
+    for (const song of saved.songs) delete song['reader'];
+    await writeFile(join(root, 'files.json'), JSON.stringify(saved));
+
+    const files = await open();
+    await files.scan();
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(files.report.tracks!.every(({ durationMs }) => durationMs > 1_800)).toBe(true);
+    // Those that really have no length are not read at every start.
+    await put(join(music, 'Broken.mp3'), 'not music');
+    await files.scan();
+    read.mockClear();
+    await files.scan();
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  test('shows a decorated name without its ornaments, unless the song has tags', async () => {
+    const divider = '⊹₊ ˚‧︵‿₊୨ ᰔ ୧₊‿︵‧ ˚ ₊⊹';
+    await put(join(music, `Paper Lanterns ${divider} Glass Harbour ${divider} free.mp3`), mp3(null));
+    await put(join(music, 'Marlow ☆ - Low Tide ♡.mp3'), mp3(null));
+    await put(join(music, `☆ gull ☆ - Marlow Reed ${divider} Tidewater [2082129306].mp3`), mp3(null));
+    await put(join(music, 'Tagged.mp3'), mp3({ title: '☆ One ☆' }));
+    const files = await open();
+    await files.addFolder(music);
+    const songs = Object.fromEntries(files.report.tracks!.map((track) => [track.title, track]));
+    expect(songs['Glass Harbour']).toMatchObject({ artist: 'Paper Lanterns' });
+    expect(songs['Tidewater']).toMatchObject({ artist: 'Marlow Reed' });
+    expect(songs['Marlow - Low Tide']).toBeDefined();
+    expect(songs['☆ One ☆']).toBeDefined();
+    // Nothing was looked up, so there is nothing to take back.
+    expect(Object.values(songs).some(({ hasFoundDetails }) => hasFoundDetails)).toBe(false);
+
+    // What is found still replaces a name that came from the file.
+    const waiting = files.nextToLookUp()!;
+    expect(waiting.track.title).toBe('Marlow - Low Tide');
+    files.saveDetails(waiting, { title: 'Low Tide', artist: 'Marlow' });
+    expect(files.report.tracks!.find(({ title }) => title === 'Low Tide')).toMatchObject({ artist: 'Marlow' });
   });
 
   test('says nothing about songs when nothing has changed', async () => {
@@ -167,6 +216,37 @@ describe('with a library from iTunes', () => {
     await files.addFolder(music);
     expect(files.report.library).toMatchObject({ matched: 1 });
     expect(named(files, 'Glass Harbour')).toMatchObject({ album: 'Singles', dateAdded: '2020-06-26T08:10:36.000Z' });
+  });
+
+  test('a new library gives songs that nobody knew another chance, but the next start does not', async () => {
+    await put(join(music, 'gull - Glass Harbour [2082129306].mp3'), mp3(null));
+    const library = { name: 'Library.xml', songs: [{ ...songs[0]!, album: '' }] };
+    const files = await open();
+    files.setLibrary(library);
+    await files.addFolder(music);
+    const waiting = () => files.nextToLookUp()?.path;
+    while (waiting()) files.saveDetails(files.nextToLookUp()!, null);
+    await files.settled();
+
+    const later = await open();
+    later.setLibrary(library, { isNew: false });
+    expect(later.nextToLookUp()).toBeUndefined();
+    later.setLibrary(library);
+    expect(later.nextToLookUp()?.path).toContain('Glass Harbour');
+    // Remembered, in case the app is closed before anyone answers.
+    await later.settled();
+    const last = await open();
+    last.setLibrary(library, { isNew: false });
+    expect(last.nextToLookUp()?.path).toContain('Glass Harbour');
+  });
+
+  test('tidies the name even when the library knows only other things', async () => {
+    await put(join(music, 'gull - Glass Harbour ♡ [2082129306].mp3'), mp3(null));
+    const files = await open();
+    const { artist: _none, ...song } = songs[0]!;
+    files.setLibrary({ name: 'Library.xml', songs: [{ ...song, genre: 'Folk' }] });
+    await files.addFolder(music);
+    expect(named(files, 'Glass Harbour')).toMatchObject({ artist: 'gull', genre: 'Folk' });
   });
 
   test('wrong details can go, but the date stays', async () => {

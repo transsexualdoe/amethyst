@@ -134,10 +134,11 @@ export class Catalog {
       this.#api.get(this.#path('station-genres'), { limit: 100 }, signal),
     ]);
     if (live.status === 'rejected' && genres.status === 'rejected') throw live.reason;
+    const mine = collectionsOf(listOf(personal), 'station')[0] ?? null;
     return {
       live: collectionsOf(listOf(live), 'station'),
-      personal: collectionsOf(listOf(personal), 'station')[0] ?? null,
-      recent: collectionsOf(listOf(recent), 'station'),
+      personal: mine,
+      recent: collectionsOf(listOf(recent), 'station').filter(({ id }) => id !== mine?.id),
       genres: genres.status === 'fulfilled' ? genresOf(genres.value) : [],
     };
   }

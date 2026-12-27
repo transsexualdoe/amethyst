@@ -73,8 +73,8 @@ function Artist({ artist, topSongs, latest, shelves }: ArtistPage) {
           </div>
         </div>
       )}
-      {shelves.map((shelf) => (
-        <Shelf key={shelf.title} {...shelf} showYear />
+      {shelves.map((shelf, index) => (
+        <Shelf key={`${index}:${shelf.title}`} {...shelf} showYear />
       ))}
     </>
   );

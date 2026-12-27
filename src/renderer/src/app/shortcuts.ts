@@ -1,4 +1,6 @@
 import { useEffect } from 'react';
+import { flushSync } from 'react-dom';
+import { matchesHotkey } from '@/plugins/hotkeys';
 import { useApp } from './stores';
 
 export const SEARCH_FIELD_ID = 'search-field';
@@ -6,7 +8,7 @@ const VOLUME_STEP = 0.05;
 
 /** The keyboard shortcuts of iTunes for Windows, with a few from the web player. */
 export function useShortcuts(): void {
-  const { ui, player, haptics } = useApp();
+  const { ui, player, haptics, plugins } = useApp();
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -20,7 +22,19 @@ export function useShortcuts(): void {
       };
       if (command && !event.altKey) {
         const { volume } = player.getState();
-        if (event.key === 'f' || event.key === 'k') return run(focusSearch);
+        // Caps Lock makes these capital letters.
+        const key = event.key.toLowerCase();
+        if (key === 'f' || key === 'k') {
+          return run(() => {
+            // The full-screen player covers the search field, and gives the focus back when it closes.
+            flushSync(() => ui.getState().setNowPlayingOpen(false));
+            focusSearch();
+          });
+        }
+        if (plugins.getState().isAllowed && !ui.getState().dialog) {
+          if (key === 'p' && !event.shiftKey) return run(() => ui.getState().openDialog({ type: 'commands' }));
+          if (key === 'i' && event.shiftKey) return run(() => void plugins.getState().openDevTools());
+        }
         if (event.key === ',') return run(() => ui.getState().openDialog({ type: 'settings' }));
         if (isTyping(event.target)) return;
         if (event.key === 'ArrowRight') return run(() => void player.getState().next());
@@ -45,9 +59,21 @@ export function useShortcuts(): void {
         if (drawer) return run(closeDrawer);
       }
     };
+    /** Comes second, so that plugins cannot take over the app's own shortcuts. */
+    const onPluginKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.repeat || ui.getState().dialog) return;
+      const command = plugins.getState().commands.find(({ hotkey }) => hotkey && matchesHotkey(hotkey, event));
+      if (!command) return;
+      event.preventDefault();
+      command.run();
+    };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [ui, player, haptics]);
+    window.addEventListener('keydown', onPluginKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keydown', onPluginKeyDown);
+    };
+  }, [ui, player, haptics, plugins]);
 }
 
 function focusSearch(): void {

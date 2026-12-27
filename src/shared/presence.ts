@@ -15,7 +15,6 @@ export interface PlaybackSnapshot {
 
 export type PresenceStatus =
   | { state: 'off' }
-  | { state: 'needs-id' }
   | { state: 'connecting' }
   | { state: 'connected'; user?: string }
   /** Discord is closed or not installed; the app keeps looking for it. */

@@ -111,6 +111,11 @@ export const settingsPatchSchema = z.object({
   files: z.object({ lookUp: z.boolean().optional() }).optional(),
 }) satisfies z.ZodType<SettingsPatch>;
 
+export const pluginIdSchema = z.string().min(1).max(64);
+export const pluginTurnSchema = z.object({ id: pluginIdSchema, isOn: z.boolean() });
+export const pluginSourceSchema = z.enum(['folder', 'zip']);
+export const pluginDataSchema = z.object({ id: pluginIdSchema, json: z.string().max(10_000_000) });
+
 export const developerTokenSchema = z.string().trim().min(1).max(8000).nullable();
 export const playCountKeySchema = id;
 export const externalUrlSchema = z.url({ protocol: /^https$/ }).max(4000);

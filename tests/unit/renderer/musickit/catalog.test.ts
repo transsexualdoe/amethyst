@@ -79,6 +79,18 @@ test('radio works signed out, without personal stations', async () => {
   expect(requests.some(({ path }) => path.includes('/me/'))).toBe(false);
 });
 
+test('radio lists the personal station once, also when it was played recently', async () => {
+  const station = (id: string, name: string) => resource('stations', id, { name });
+  const { catalog } = open({
+    '/v1/catalog/gb/stations': { data: [station('ra.u-1', 'My Station')] },
+    '/v1/me/recent/radio-stations': { data: [station('ra.2', 'Folk'), station('ra.u-1', 'My Station')] },
+    '/v1/catalog/gb/station-genres': { data: [] },
+  });
+  const { personal, recent } = await catalog.radio({ signedIn: true });
+  expect(personal?.id).toBe('ra.u-1');
+  expect(recent.map(({ id }) => id)).toEqual(['ra.2']);
+});
+
 test('search groups results by kind and leaves out missing kinds', async () => {
   const { catalog, requests } = open({
     '/v1/catalog/gb/search': {

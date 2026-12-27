@@ -3,17 +3,16 @@ import { useSettings } from '@/app/stores';
 
 const COLORS: Record<PresenceStatus['state'], string> = {
   off: 'bg-faint',
-  'needs-id': 'bg-warn',
   connecting: 'bg-warn animate-pulse',
   waiting: 'bg-warn',
   connected: 'bg-good',
   rejected: 'bg-danger',
 };
 
-/** The state of the connection to Discord, for people who have set it up. */
+/** The state of the connection to Discord. Nothing shows for people who do not use it. */
 export function PresenceDot({ className = '' }: { className?: string }) {
   const { state } = useSettings((settings) => settings.presence);
-  if (state === 'off' || state === 'needs-id') return null;
+  if (state === 'off' || state === 'waiting') return null;
   return <span aria-hidden className={`block size-2 rounded-full ${COLORS[state]} ${className}`} />;
 }
 
@@ -31,8 +30,6 @@ function describe(presence: PresenceStatus): string {
   switch (presence.state) {
     case 'off':
       return 'Off';
-    case 'needs-id':
-      return 'Enter your Application ID to connect';
     case 'connecting':
       return 'Connecting to Discord…';
     case 'waiting':

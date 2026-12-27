@@ -24,6 +24,8 @@
     "unicorn/prefer-add-event-listener": "off"
   },
   "overrides": [
+    // `new Notice(…)` shows a message, as in Obsidian.
+    { "files": ["docs/plugins/**"], "rules": { "no-new": "off" } },
     { "files": ["tests/**"], "rules": { "unicorn/consistent-function-scoping": "off", "unicorn/no-array-reverse": "off" } },
     // Playwright's fixtures look like hooks, and must name what they use in their first parameter.
     { "files": ["tests/e2e/**"], "rules": { "react/rules-of-hooks": "off", "no-empty-pattern": "off" } }

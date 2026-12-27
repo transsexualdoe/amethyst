@@ -139,8 +139,8 @@ function MenuPanel({ items, anchor, onClose, onBack }: MenuPanelProps) {
           anchor={submenu}
           onClose={onClose}
           onBack={() => {
+            ref.current?.querySelector<HTMLButtonElement>(':scope > [aria-expanded="true"]')?.focus();
             setSubmenu(null);
-            ref.current?.querySelectorAll<HTMLButtonElement>(':scope > button')[0]?.focus();
           }}
         />
       )}

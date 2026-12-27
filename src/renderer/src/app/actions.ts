@@ -1,4 +1,5 @@
 import type { Lookup } from '@shared/files';
+import type { PluginManifest, PluginSource } from '@shared/plugins';
 import type { Track } from '@shared/track';
 import { formatCount } from '@/lib/format';
 import { songsOnAlbum } from '@/lib/library-views';
@@ -11,7 +12,7 @@ export type Actions = ReturnType<typeof createActions>;
 
 /** What the listener can do that involves more than one part of the app. */
 export function createActions(stores: Stores) {
-  const { catalog, report, ui, library, files, session, playlists, player, bridge } = stores;
+  const { catalog, report, ui, library, files, session, playlists, player, plugins, bridge } = stores;
   const { toast, navigate } = ui.getState();
 
   /** Runs a command and shows a message if it fails. */
@@ -63,13 +64,15 @@ export function createActions(stores: Stores) {
     playNext: (item: Collection | readonly Track[]) =>
       attempt(async () => {
         const tracks = isTracks(item) ? item : await tracksOf(item);
-        if (await player.getState().playNext(tracks)) queued(tracks.length, 'the top of Up Next');
+        const added = await player.getState().playNext(tracks);
+        if (added > 0) queued(added, 'the top of Up Next');
       }),
 
     playLater: (item: Collection | readonly Track[]) =>
       attempt(async () => {
         const tracks = isTracks(item) ? item : await tracksOf(item);
-        if (await player.getState().playLater(tracks)) queued(tracks.length, 'Up Next');
+        const added = await player.getState().playLater(tracks);
+        if (added > 0) queued(added, 'Up Next');
       }),
 
     addToPlaylist: (target: PlaylistTarget, name: string, item: Collection | readonly Track[]) =>
@@ -165,6 +168,28 @@ export function createActions(stores: Stores) {
       attempt(async () => {
         await files.getState().lookUp(track.id, lookup);
         if (lookup === 'again') toast({ text: `Looking up “${track.title}”. If anything is found, it will appear.` });
+      }),
+
+    importPlugin: (source: PluginSource) =>
+      attempt(async () => {
+        const result = await plugins.getState().importFrom(source);
+        if (result.state === 'failed') {
+          toast({ text: `The plugin could not be imported. ${result.problem}`, tone: 'problem' });
+        } else if (result.state === 'imported') {
+          const { id, name, isUpdate } = result;
+          const isOn = plugins.getState().plugins.some((plugin) => plugin.manifest.id === id && plugin.isOn);
+          toast({
+            text: `“${name}” was ${isUpdate ? 'updated' : 'imported'}`,
+            ...(!isOn && { action: { label: 'Turn On', run: () => void plugins.getState().turn(id, true).catch(report) } }),
+          });
+        }
+      }),
+
+    /** The recycle bin keeps it, so there is no need to ask first. */
+    removePlugin: ({ id, name }: PluginManifest) =>
+      attempt(async () => {
+        await plugins.getState().remove(id);
+        toast({ text: `“${name}” is in the Recycle Bin now` });
       }),
 
     signIn: () => attempt(() => session.getState().signIn()),

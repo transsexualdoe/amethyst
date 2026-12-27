@@ -316,3 +316,20 @@ test('tries MusicBrainz again after a moment, because it is often busy', async (
   expect(waits).toEqual(expect.arrayContaining([4_000, 8_000]));
   expect(waits).not.toContain(30_000);
 });
+
+test('searches only with names that were cleaned first, also those in tags', async () => {
+  const divider = '⊹₊ ˚‧︵‿₊୨ ᰔ ୧₊‿︵‧ ˚ ₊⊹';
+  await add(`Paper Lanterns ${divider} Glass Harbour ${divider} free.mp3`, null);
+  await add('☆ gull ☆ - Low Tide ♡ [2082129306].mp3', null);
+  await add('tagged.mp3', { title: `Marlow ${divider} Tidewater ♡`, artist: '✧ 𝐌𝐚𝐫𝐥𝐨𝐰 ✧' });
+  await add('album.mp3', { title: 'One ♡', artist: 'Reed ☆', album: '☆ Night Maps ☆' });
+  const { files, asked, archiveAsked, named } = await open(async () => []);
+  await files.addFolder(music());
+  await vi.waitFor(() => expect(files.report.lookingUp).toBe(0));
+  const terms = asked.mock.calls.map(([term]) => term).sort();
+  expect(terms).toEqual(['Marlow Tidewater', 'Paper Lanterns Glass Harbour', 'Reed Night Maps', 'Reed One', 'gull Low Tide']);
+  const covers = archiveAsked.mock.calls.map(([{ artist, title }]) => `${artist}: ${title}`).sort();
+  expect(covers).toEqual(['Marlow: Tidewater', 'Paper Lanterns: Glass Harbour', 'Reed: One', 'gull: Low Tide']);
+  // Tags are shown as they are.
+  expect(named('One ♡')).toMatchObject({ artist: 'Reed ☆', album: '☆ Night Maps ☆' });
+});

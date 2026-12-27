@@ -1,6 +1,7 @@
 import type { FilesReport, LibraryChoice, Lookup } from './files';
 import type { HapticsReport, Tempo } from './haptics';
 import type { LocalPlaylist } from './local-playlists';
+import type { ImportResult, PluginSource, PluginsReport } from './plugins';
 import type { PlaybackSnapshot, PresenceStatus } from './presence';
 import type { PublicSettings, SettingsPatch } from './settings';
 import type { WebPlayerCommand, WebPlayerState } from './web-player';
@@ -31,6 +32,16 @@ export const CHANNELS = {
   filesChanged: 'files:changed',
   controlWebPlayer: 'web-player:control',
   webPlayerState: 'web-player:state',
+  allowPlugins: 'plugins:allow',
+  turnPlugin: 'plugins:turn',
+  importPlugin: 'plugins:import',
+  removePlugin: 'plugins:remove',
+  rescanPlugins: 'plugins:rescan',
+  setStartingPlugin: 'plugins:set-starting',
+  loadPluginData: 'plugins:load-data',
+  savePluginData: 'plugins:save-data',
+  openPluginsFolder: 'plugins:open-folder',
+  openDevTools: 'plugins:open-dev-tools',
   openExternal: 'shell:open-external',
   historyCommand: 'window:history-command',
 } as const;
@@ -52,6 +63,7 @@ export interface Bootstrap {
   haptics: HapticsReport;
   tempos: Record<string, Tempo>;
   files: FilesReport;
+  plugins: PluginsReport;
 }
 
 export interface TokenResult {
@@ -102,6 +114,21 @@ export interface AmethystBridge {
   controlWebPlayer(command: WebPlayerCommand): Promise<void>;
   /** Says several times a second what Apple's web player does; `null` when it is closed or does not answer. */
   onWebPlayerState(listener: (state: WebPlayerState | null) => void): Unsubscribe;
+  /** Lets plugins run at all. */
+  allowPlugins(isAllowed: boolean): Promise<PluginsReport>;
+  turnPlugin(id: string, isOn: boolean): Promise<PluginsReport>;
+  /** Asks for a folder or zip with a plugin, and copies it. */
+  importPlugin(source: PluginSource): Promise<{ result: ImportResult; report: PluginsReport }>;
+  /** Moves a plugin to the recycle bin, with its data. */
+  removePlugin(id: string): Promise<PluginsReport>;
+  rescanPlugins(): Promise<PluginsReport>;
+  /** Notes which plugin is being started. If the page hangs on it, it is switched off at the next start. */
+  setStartingPlugin(id: string | null): Promise<void>;
+  loadPluginData(id: string): Promise<string | null>;
+  savePluginData(id: string, json: string): Promise<void>;
+  openPluginsFolder(): Promise<void>;
+  /** Only answers while plugins are allowed. */
+  openDevTools(): Promise<void>;
   openExternal(url: string): Promise<void>;
   /** Back and forward buttons on a mouse or keyboard. */
   onHistoryCommand(listener: (direction: HistoryDirection) => void): Unsubscribe;

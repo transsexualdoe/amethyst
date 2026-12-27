@@ -196,6 +196,102 @@
 }
 
 @layer components {
+  /* Gives what plugins draw the look of the app, without them having to bring any styles. */
+  .plugin-content {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 44rem;
+    user-select: text;
+  }
+  .plugin-content :is(h1, h2, h3, h4) {
+    font-size: var(--text-lg);
+    line-height: var(--text-lg--line-height);
+    font-weight: 600;
+  }
+  .plugin-content :is(ul, ol) {
+    padding-left: 1.25rem;
+    list-style: revert;
+  }
+  .plugin-content a {
+    color: var(--accent-ink);
+    text-decoration: underline;
+  }
+  .plugin-content :where(button, select, textarea, input:not([type='checkbox'], [type='radio'], [type='range'])) {
+    min-height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    background: rgb(0 0 0 / 0.3);
+    user-select: none;
+  }
+  .plugin-content textarea {
+    padding-block: 8px;
+  }
+  .plugin-content button {
+    border-color: transparent;
+    background: var(--fill-strong);
+    font-weight: 500;
+  }
+  .plugin-content button:hover {
+    background: rgb(255 255 255 / 0.18);
+  }
+  .plugin-content select option {
+    background: var(--raised);
+  }
+  .plugin-setting {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+  }
+  .plugin-setting + .plugin-setting {
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+  }
+  .plugin-setting-texts {
+    min-width: 0;
+  }
+  .plugin-setting-name {
+    font-weight: 500;
+  }
+  .plugin-setting-description {
+    color: var(--dim);
+    font-size: var(--text-sm);
+  }
+  .plugin-setting-controls {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 8px;
+  }
+  .plugin-toggle {
+    position: relative;
+    width: 38px;
+    height: 22px;
+    border-radius: 11px;
+    background: rgb(255 255 255 / 0.18);
+    appearance: none;
+    transition: background 160ms;
+  }
+  .plugin-toggle::after {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: white;
+    content: '';
+    transition: transform 160ms;
+  }
+  .plugin-toggle:checked {
+    background: var(--accent);
+  }
+  .plugin-toggle:checked::after {
+    transform: translateX(16px);
+  }
+
   /* The colours of the playing album, far out of focus behind everything. */
   .ambient {
     position: fixed;

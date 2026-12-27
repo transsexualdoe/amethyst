@@ -33,10 +33,6 @@ async function openWithMusic(app: RunningApp): Promise<string> {
 test('plays music files without an Apple account', async ({ launch, discord }) => {
   const app = await launch({ isSetUp: false });
   const { page } = app;
-  await app.button('Settings').click();
-  await page.getByLabel('Application ID').fill('1234567890123456789');
-  await page.keyboard.press('Enter');
-  await page.keyboard.press('Escape');
   await choose(app, null);
   await app.button('Add a Folder…').click();
   await expect(page.getByRole('heading', { name: 'Where is your music?' })).toBeVisible();

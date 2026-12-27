@@ -76,6 +76,11 @@ describe('parseLrc', () => {
     expect(parseLrc('First\n\nSecond')).toMatchObject({ kind: 'plain', lines: [{ text: 'First' }, { text: '' }, { text: 'Second' }] });
   });
 
+  test('keeps headings that name who sings', () => {
+    const lyrics = parseLrc('[ti:Paper boats]\n[Verse 1: Gull]\nPaper boats\n[Chorus: Gull & Heron]\nCome home');
+    expect(lyrics?.lines.map(({ text }) => text)).toEqual(['[Verse 1: Gull]', 'Paper boats', '[Chorus: Gull & Heron]', 'Come home']);
+  });
+
   test('returns nothing when there is nothing to show', () => {
     expect(parseLrc(' \n[ar:Somebody]\n')).toBeNull();
   });

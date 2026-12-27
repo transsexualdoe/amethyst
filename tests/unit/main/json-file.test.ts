@@ -32,6 +32,15 @@ describe('JsonFile', () => {
     expect(JSON.parse(await readFile(path, 'utf8'))).toEqual({ count: 5 });
   });
 
+  test('still writes the newest value when an older one could not be written', async () => {
+    const { path, file } = await open();
+    const broken = file.write({ count: 1n as never });
+    const newest = file.write({ count: 2 });
+    await Promise.all([broken, newest]);
+    expect(JSON.parse(await readFile(path, 'utf8'))).toEqual({ count: 2 });
+    await expect(file.write({ count: 3n as never })).rejects.toThrow();
+  });
+
   test.each([
     ['cut off half-way', '{"count": 1'],
     ['the wrong shape', '{"count": "many"}'],

@@ -1,16 +1,44 @@
 import { CircleAlert, X } from 'lucide-react';
+import type { Ref } from 'react';
 import { useUi } from '@/app/stores';
 import { Button, IconButton } from './buttons';
 
-export function Toasts() {
-  const toasts = useUi((state) => state.toasts);
-  const dismiss = useUi((state) => state.dismissToast);
+const PLACE = 'pointer-events-none fixed inset-x-0 bottom-5 flex flex-col items-center gap-2 px-6';
 
+/** Short messages at the bottom of the window. An open dialog shows them itself. */
+export function Toasts() {
+  const hasDialog = useUi((state) => state.dialog !== null);
+  if (hasDialog) return null;
+  return (
+    <div aria-live="polite" className={`${PLACE} z-40`}>
+      <ToastList />
+    </div>
+  );
+}
+
+/**
+ * The same messages for use inside a dialog, which covers everything outside
+ * it. As a popover, which the dialog has to open, they are not cut off at its
+ * edges.
+ */
+export function ToastsInDialog({ ref }: { ref: Ref<HTMLDivElement> }) {
   return (
     <div
+      ref={ref}
+      popover="manual"
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 bottom-5 z-40 flex flex-col items-center gap-2 px-6"
+      className={`${PLACE} top-auto h-auto w-auto overflow-visible bg-transparent text-inherit`}
     >
+      <ToastList />
+    </div>
+  );
+}
+
+function ToastList() {
+  const toasts = useUi((state) => state.toasts);
+  const dismiss = useUi((state) => state.dismissToast);
+  return (
+    <>
       {toasts.map(({ id, text, tone, action }) => (
         <div
           key={id}
@@ -33,6 +61,6 @@ export function Toasts() {
           <IconButton icon={X} label="Dismiss" size={14} onClick={() => dismiss(id)} />
         </div>
       ))}
-    </div>
+    </>
   );
 }

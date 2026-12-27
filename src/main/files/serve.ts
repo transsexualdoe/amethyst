@@ -5,15 +5,11 @@ import { answerFileRequest } from './protocol';
 
 const JPEG_QUALITY = 88;
 
-/** Has to run before the app is ready. */
-export function allowFilesScheme(): void {
-  protocol.registerSchemesAsPrivileged([
-    {
-      scheme: FILES_SCHEME,
-      privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true },
-    },
-  ]);
-}
+/** For `registerSchemesAsPrivileged`, which has to run before the app is ready. */
+export const filesScheme: Electron.CustomScheme = {
+  scheme: FILES_SCHEME,
+  privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true },
+};
 
 /** Lets the app's own page play the listener's files. Apple's web player has a session of its own, without this. */
 export function serveFiles(files: MusicFiles, origin: string): void {

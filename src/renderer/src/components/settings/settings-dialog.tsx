@@ -1,15 +1,15 @@
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { inspectDeveloperToken } from '@shared/developer-token';
 import { useActions, useApp, useHasWebPlayer, useSession, useSettings, useUi } from '@/app/stores';
 import { HapticsSection } from '@/components/haptics/settings-section';
 import { Button, Switch } from '@/components/ui/buttons';
 import { Dialog } from '@/components/ui/dialog';
+import { DiscordIdRow } from './discord-id-row';
 import { FilesSection } from './files-section';
+import { PluginsSection } from './plugins-section';
 import { PresenceStatusLine } from './presence-status';
 import { Row, Section } from './section';
 import { TokenForm, TokenSummary } from './token-form';
-
-const DISCORD_PORTAL = 'https://discord.com/developers/applications';
 
 export function SettingsDialog() {
   const close = useUi((state) => state.closeDialog);
@@ -22,6 +22,7 @@ export function SettingsDialog() {
         <DiscordSection />
         <LyricsSection />
         <HapticsSection />
+        <PluginsSection />
         <p className="text-center text-xs text-faint">Amethyst {appVersion}. Not made or endorsed by Apple or Discord.</p>
       </div>
     </Dialog>
@@ -129,57 +130,26 @@ function DiscordSection() {
   const presence = useSettings((state) => state.presence);
   const update = useSettings((state) => state.update);
   const reconnect = useSettings((state) => state.reconnectDiscord);
-  const actions = useActions();
-  const [draft, setDraft] = useState<string | null>(null);
-  const fieldId = useId();
   const canReconnect = presence.state === 'waiting' || presence.state === 'rejected';
-
-  const saveId = () => {
-    if (draft !== null && draft !== discord.clientId) {
-      update({ discord: { clientId: draft } }).catch(report);
-    }
-    setDraft(null);
-  };
 
   return (
     <Section title="Discord">
       <Row
         title="Show what I’m listening to"
         control={
-          <Switch
-            label="Show what I’m listening to"
-            isOn={discord.enabled}
-            onChange={(enabled) => void update({ discord: { enabled } }).catch(report)}
-          />
+          <div className="flex items-center gap-3">
+            {canReconnect && <Button onClick={() => void reconnect()}>Try Again</Button>}
+            <Switch
+              label="Show what I’m listening to"
+              isOn={discord.enabled}
+              onChange={(enabled) => void update({ discord: { enabled } }).catch(report)}
+            />
+          </div>
         }
       >
         <PresenceStatusLine />
       </Row>
-      <div className="px-4 py-3">
-        <label htmlFor={fieldId} className="font-medium">
-          Application ID
-        </label>
-        <div className="mt-2 flex gap-2">
-          <input
-            id={fieldId}
-            type="text"
-            inputMode="numeric"
-            spellCheck={false}
-            autoComplete="off"
-            placeholder="1234567890123456789"
-            value={draft ?? discord.clientId}
-            onChange={(event) => setDraft(event.target.value.replace(/\D/g, ''))}
-            onBlur={saveId}
-            onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
-            className="h-8 min-w-0 flex-1 rounded-lg border border-line-strong bg-black/30 px-3 font-mono text-sm transition outline-none placeholder:text-faint/70 focus:border-accent focus:ring-3 focus:ring-accent/25"
-          />
-          {canReconnect && <Button onClick={() => void reconnect()}>Try Again</Button>}
-          <Button onClick={() => actions.openExternal(DISCORD_PORTAL)}>Get an ID</Button>
-        </div>
-        {discord.clientIdSource === 'environment' && (
-          <p className="mt-1.5 text-sm text-faint">Read from DISCORD_CLIENT_ID. An ID entered here is used instead.</p>
-        )}
-      </div>
+      <DiscordIdRow />
     </Section>
   );
 }

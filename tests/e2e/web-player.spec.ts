@@ -154,6 +154,8 @@ test('says so when Apple’s page cannot be reached or stops working, and tries 
   await setOffline(true);
   await app.button('Open Apple Music').click();
   await expect(page.getByRole('heading', { name: 'Apple Music is out of reach' })).toBeVisible();
+  await app.button('Start page').click();
+  await expect(page.getByRole('heading', { name: 'Apple Music is out of reach' })).toBeVisible();
   await setOffline(false);
   await app.button('Try Again').click();
   await app.openWebPlayer();
@@ -168,14 +170,11 @@ test('says so when Apple’s page cannot be reached or stops working, and tries 
   await app.button('Try Again').click();
   await app.openWebPlayer();
   await expect(page.getByRole('heading', { name: 'Apple’s page stopped working' })).toBeHidden();
+  expect(app.errors).toEqual([]);
 });
 
 test('shows the song on Discord', async ({ launch, discord }) => {
   const app = await launch({ isSetUp: false });
-  await app.button('Settings').click();
-  await app.page.getByLabel('Application ID').fill('1234567890123456789');
-  await app.page.keyboard.press('Enter');
-  await app.page.keyboard.press('Escape');
   await open(app);
   await app.pressInWebPlayer('one');
   await expect.poll(() => discord.current?.details).toBe('One');

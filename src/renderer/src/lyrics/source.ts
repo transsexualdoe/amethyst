@@ -98,7 +98,8 @@ export class LyricsSource {
     url.searchParams.set('artist_name', track.artist);
     url.searchParams.set('track_name', track.title);
     url.searchParams.set('album_name', track.album);
-    url.searchParams.set('duration', String(Math.round(track.durationMs / 1_000)));
+    const seconds = Math.round(track.durationMs / 1_000);
+    if (seconds > 0) url.searchParams.set('duration', String(seconds));
 
     const timeout = AbortSignal.timeout(TIMEOUT_MS);
     const response = await (this.#options.fetch ?? fetch)(url, {

@@ -2,6 +2,7 @@ import { basename, dirname, extname } from 'node:path';
 import { isIncomplete, isUnknown } from '@shared/files';
 import type { Track } from '@shared/track';
 import { albumIdOf } from './read-song';
+import { dividedName, tidyArtist, tidyName } from './tidy-name';
 
 export { isIncomplete };
 
@@ -48,6 +49,13 @@ const REMASTER = /\s+-\s+(\d{4}\s+)?remaster(ed)?(\s+\d{4})?(\s+version)?\s*$/i;
 const GUEST = /\s+(feat\.?|ft\.?|featuring)\s.+$/i;
 const EDITION = /[([][^)\]]*\b(edition|version|deluxe|remaster(ed)?|expanded|anniversary|bonus|explicit)\b[^)\]]*[)\]]/gi;
 const RELEASE_TYPE = /\s+-\s+(ep|single)\s*$/i;
+
+/** The song without the ornaments in its tags, which nobody would find it by. */
+export function tidied(track: Track): Track {
+  const { title, artist, album } = track;
+  const own = isUnknown(artist) ? undefined : dividedName(title)?.title;
+  return { ...track, title: tidyName(own ?? title), artist: tidyArtist(artist), album: tidyArtist(album) };
+}
 
 /** The words to search for. */
 export function searchTerm(track: Track, path: string): string {
@@ -166,20 +174,21 @@ function cluesOf(track: Track, path: string): Clue[] {
 
 /** Takes “01 - Artist - Title (Official Video)” apart. */
 export function partsOf(name: string): string[] {
-  const text = name
+  const text = tidyName(name)
     .replace(DOWNLOAD_ID, '')
     .replaceAll('_', ' ')
     .replaceAll(/[–—]/g, '-')
     .replace(NOISE, '')
     .trim()
     .replace(/^(\d{1,2}-\d{2}\s+|\d{1,3}[.)]\s*(?=\D)|0\d\s+(?=[^-\s]))/, '');
-  const parts = text.split(/\s+-\s+/).map((part) => part.trim());
+  const parts = text.split(/\s+-\s+/).map((part) => part.replaceAll(/\s+/g, ' ').trim());
   const words = parts.filter((part) => part !== '' && !/^\d{1,3}$/.test(part));
   return words.length > 0 ? words : [text || name];
 }
 
 function isNamedByFile({ title }: Track, path: string): boolean {
-  return title === basename(path, extname(path)).trim();
+  const name = basename(path, extname(path)).trim();
+  return title === name || title === tidyName(name);
 }
 
 /** The names of the folders around a file, which are often those of its artist. */

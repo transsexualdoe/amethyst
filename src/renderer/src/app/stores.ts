@@ -1,6 +1,7 @@
 import { createContext, use } from 'react';
 import { useStore } from 'zustand';
 import type { HapticsState } from '@/haptics/store';
+import type { PluginsState } from '@/plugins/store';
 import type { FilesState } from '@/stores/files';
 import type { LibraryState } from '@/stores/library';
 import type { PlayerState } from '@/stores/player';
@@ -42,4 +43,5 @@ export const useSettings: Selector<SettingsState> = (selector) => useStore(useAp
 /** Whether the listener wants Apple's web player. */
 export const useHasWebPlayer = (): boolean => useSettings((state) => state.settings.webPlayer.enabled);
 export const useHaptics: Selector<HapticsState> = (selector) => useStore(useApp().haptics, selector);
+export const usePlugins: Selector<PluginsState> = (selector) => useStore(useApp().plugins, selector);
 export const usePlayer: Selector<PlayerState> = (selector) => useStore(useApp().player, selector);

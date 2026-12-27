@@ -43,6 +43,14 @@ describe('following the page', () => {
     expect(engine.currentTime()).toBe(200);
   });
 
+  test('takes details that the page learns later, without calling it a new song', () => {
+    engine.update(page());
+    const { key } = engine.snapshot.current!;
+    const artwork = { url: 'https://is1-ssl.mzstatic.com/image/One/{w}x{h}bb.jpg' };
+    engine.update(page({ track: track('One', { id: '1', artwork }) }));
+    expect(engine.snapshot.current).toMatchObject({ key, track: { artwork } });
+  });
+
   test('keeps one key per song, and does not report changes that are none', () => {
     engine.update(page());
     const { key } = engine.snapshot.current!;

@@ -13,6 +13,7 @@ import {
   MicVocal,
   Music,
   Plus,
+  Puzzle,
   Radio,
   Search,
   Settings,
@@ -28,6 +29,7 @@ import {
   useHasWebPlayer,
   useLibrary,
   usePlaylists,
+  usePlugins,
   useSession,
   useSettings,
   useUi,
@@ -69,6 +71,7 @@ export function Sidebar() {
   const isMac = useSettings((state) => state.platform === 'darwin');
   const hasToken = useSettings((state) => state.developerToken !== null);
   const hasWebPlayer = useHasWebPlayer();
+  const pluginPages = usePlugins((state) => state.pages);
   const fromApple = [...(hasToken ? DISCOVER : []), ...(hasWebPlayer ? [WEB_PLAYER] : [])];
 
   return (
@@ -98,6 +101,13 @@ export function Sidebar() {
             <NavButton key={item.label} {...item} />
           ))}
         </Group>
+        {pluginPages.length > 0 && (
+          <Group title="Plugins">
+            {pluginPages.map(({ key, name }) => (
+              <NavButton key={key} route={{ view: 'plugin', id: key }} label={name} icon={Puzzle} />
+            ))}
+          </Group>
+        )}
         <Playlists />
       </nav>
       <LibraryProgress />
@@ -267,6 +277,7 @@ function Account() {
   const actions = useActions();
   const isSignedIn = useSession((state) => state.isSignedIn);
   const isSigningIn = useSession((state) => state.isSigningIn);
+  const isReady = useSession((state) => state.phase === 'ready');
   const hasSubscription = useSession((state) => state.hasSubscription);
   const openDialog = useUi((state) => state.openDialog);
   const hasToken = useSettings((state) => state.developerToken !== null);
@@ -286,7 +297,8 @@ function Account() {
       <button
         type="button"
         onClick={onClick}
-        disabled={isSigningIn}
+        // There is nothing to sign in to before Apple Music has answered.
+        disabled={isSigningIn || (hasToken && !isSignedIn && !isReady)}
         className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition hover:bg-fill disabled:opacity-60"
       >
         <CircleUserRound size={24} strokeWidth={1.5} aria-hidden className="shrink-0 text-accent-ink" />
