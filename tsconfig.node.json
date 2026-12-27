@@ -1,0 +1,24 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2024"],
+    "types": ["node", "electron-vite/node"],
+    "allowJs": true,
+    "checkJs": true,
+    "paths": { "@shared/*": ["./src/shared/*"] }
+  },
+  "include": [
+    "electron.vite.config.ts",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    "scripts",
+    "src/main",
+    "src/preload",
+    "src/shared",
+    "tests/support",
+    "tests/e2e",
+    "tests/unit/shared",
+    "tests/unit/main",
+    "tests/unit/scripts"
+  ]
+}

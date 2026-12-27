@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="tile" x2="0" y2="1">
+      <stop stop-color="#33205a" />
+      <stop offset="1" stop-color="#0d0a15" />
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#a855f7" stop-opacity="0.75" />
+      <stop offset="1" stop-color="#a855f7" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect id="background" x="32" y="32" width="960" height="960" rx="216" fill="url(#tile)" />
+  <circle cx="512" cy="520" r="430" fill="url(#glow)" />
+  <rect id="edge" x="35" y="35" width="954" height="954" rx="213" fill="none" stroke="#fff" stroke-opacity="0.14" stroke-width="6" />
+  <g id="gem" transform="translate(512 520) scale(14.6) translate(-24 -24.5)">
+    <path d="M14 7h20l9 12-19 23L5 19z" fill="#8b5cf6" />
+    <path d="M14 7 5 19h11z" fill="#d8b4fe" />
+    <path d="M34 7l9 12H32z" fill="#9333ea" />
+    <path d="M14 7h20l-2 12H16z" fill="#c084fc" />
+    <path d="M16 19h16l-8 23z" fill="#a855f7" />
+    <path d="M5 19h11l8 23z" fill="#b57bf9" />
+    <path d="M43 19H32l-8 23z" fill="#7c3aed" />
+  </g>
+</svg>

@@ -1,0 +1,66 @@
+{
+  "name": "amethyst",
+  "productName": "Amethyst",
+  "version": "1.0.0",
+  "description": "A desktop Apple Music player built on MusicKit JS, with Discord Rich Presence.",
+  "private": true,
+  "type": "module",
+  "main": "./out/main/index.js",
+  "author": "Amethyst",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "postinstall": "install-electron",
+    "dev": "electron-vite dev",
+    "build": "npm run typecheck && electron-vite build",
+    "start": "electron-vite preview",
+    "typecheck": "tsc -p tsconfig.node.json --noEmit && tsc -p tsconfig.web.json --noEmit",
+    "lint": "oxlint",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "token": "node scripts/generate-token.mjs",
+    "drm:sign": "node scripts/sign-drm.mjs",
+    "package": "npm run build && electron-builder"
+  },
+  "dependencies": {
+    "@xhayper/discord-rpc": "1.5.1",
+    "buttplug": "5.0.2",
+    "music-metadata": "13.9.0"
+  },
+  "devDependencies": {
+    "@dnd-kit/core": "6.3.1",
+    "@dnd-kit/sortable": "10.0.0",
+    "@dnd-kit/utilities": "3.2.2",
+    "@fontsource-variable/inter": "6.0.0",
+    "@playwright/test": "1.66.1",
+    "@tailwindcss/vite": "4.3.5",
+    "@tanstack/react-virtual": "3.15.4",
+    "@types/node": "^24.0.0",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "^19.0.0",
+    "@types/ws": "8.18.2",
+    "@vitejs/plugin-react": "6.4.0",
+    "electron": "https://github.com/castlabs/electron-releases#v45.2.1+wvcus",
+    "electron-builder": "26.18.0",
+    "electron-vite": "6.0.0",
+    "fake-indexeddb": "6.2.9",
+    "happy-dom": "21.0.4",
+    "lucide-react": "1.96.0",
+    "oxlint": "1.99.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwindcss": "4.3.5",
+    "typescript": "7.1.2",
+    "vite": "8.4.6",
+    "vitest": "5.1.2",
+    "ws": "8.23.4",
+    "zod": "4.6.7",
+    "zustand": "5.1.1"
+  },
+  "allowScripts": {
+    "electron-winstaller": false
+  }
+}

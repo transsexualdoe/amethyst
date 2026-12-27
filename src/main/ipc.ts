@@ -1,0 +1,165 @@
+import { CHANNELS, type Bootstrap, type DrmStatus, type TokenResult } from '@shared/bridge';
+import { cleanDeveloperToken } from '@shared/developer-token';
+import type { LibraryChoice } from '@shared/files';
+import type { LocalPlaylist } from '@shared/local-playlists';
+import type { PublicSettings } from '@shared/settings';
+import { readFile } from 'node:fs/promises';
+import { basename } from 'node:path';
+import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron';
+import { z } from 'zod';
+import type { DetailsFinder } from './files/details-finder';
+import { parseItunesLibrary } from './files/itunes-library';
+import type { MusicFiles, SavedLibrary } from './files/music-files';
+import type { Haptics } from './haptics/haptics';
+import type { PresenceManager } from './discord/presence-manager';
+import {
+  developerTokenSchema,
+  externalUrlSchema,
+  folderPathSchema,
+  hapticLevelSchema,
+  localPlaylistsSchema,
+  lookupSchema,
+  playbackSnapshotSchema,
+  playCountKeySchema,
+  settingsPatchSchema,
+  tempoEntrySchema,
+  webPlayerCommandSchema,
+} from './schemas';
+import { isTrustedSender } from './security';
+import type { JsonFile } from './storage/json-file';
+import type { PlayCounts, Tempos } from './storage/library-files';
+import type { SettingsStore } from './storage/settings-store';
+import type { WebPlayer } from './web-player/web-player';
+
+export interface Services {
+  appOrigin: string;
+  details: DetailsFinder;
+  drm: DrmStatus;
+  files: MusicFiles;
+  haptics: Haptics;
+  /** The library exported from iTunes. */
+  library: JsonFile<SavedLibrary>;
+  playCounts: PlayCounts;
+  playlists: JsonFile<LocalPlaylist[]>;
+  presence: PresenceManager;
+  settings: SettingsStore;
+  tempos: Tempos;
+  webPlayer: WebPlayer;
+}
+
+/** Answers the page. Every message is checked for who sent it and what is in it. */
+export function registerIpc(services: Services): void {
+  const { appOrigin, details, drm, files, haptics, library, playCounts, playlists, presence, settings, tempos, webPlayer } =
+    services;
+
+  function handle<Input, Output>(
+    channel: string,
+    schema: z.ZodType<Input>,
+    respond: (input: Input) => Output | Promise<Output>,
+  ): void {
+    ipcMain.handle(channel, (event, input: unknown) => {
+      if (!isTrustedSender(event.senderFrame, appOrigin)) throw new Error(`Refused “${channel}” from an unknown page.`);
+      return respond(schema.parse(input));
+    });
+  }
+
+  handle(CHANNELS.bootstrap, z.undefined(), async (): Promise<Bootstrap> => ({
+    appVersion: app.getVersion(),
+    platform: process.platform === 'win32' || process.platform === 'darwin' ? process.platform : 'linux',
+    settings: settings.public,
+    developerToken: settings.developerToken,
+    presence: presence.status,
+    drm,
+    playlists: await playlists.read(),
+    playCounts: playCounts.all(),
+    haptics: haptics.report,
+    tempos: tempos.all(),
+    files: files.report,
+  }));
+
+  handle(CHANNELS.updateSettings, settingsPatchSchema, async (patch): Promise<PublicSettings> => {
+    await settings.update(patch);
+    presence.configure(settings.public.discord);
+    haptics.configure(settings.public.haptics);
+    details.configure({ enabled: settings.public.files.lookUp });
+    return settings.public;
+  });
+
+  handle(CHANNELS.saveDeveloperToken, developerTokenSchema, async (token): Promise<TokenResult> => {
+    await settings.saveDeveloperToken(token && cleanDeveloperToken(token));
+    return { settings: settings.public, developerToken: settings.developerToken };
+  });
+
+  handle(CHANNELS.savePlaylists, localPlaylistsSchema, (next) => playlists.write(next));
+  handle(CHANNELS.countPlay, playCountKeySchema, (key) => playCounts.add(key));
+  handle(CHANNELS.reconnectPresence, z.undefined(), () => presence.reconnect());
+  handle(CHANNELS.resumeHaptics, z.undefined(), () => haptics.manager.resume());
+  handle(CHANNELS.reconnectHaptics, z.undefined(), () => haptics.manager.reconnect());
+  handle(CHANNELS.scanForDevices, z.undefined(), () => haptics.manager.scan());
+  handle(CHANNELS.saveTempo, tempoEntrySchema, ({ key, tempo }) => tempos.save(key, tempo));
+  handle(CHANNELS.chooseMusicFolder, z.undefined(), async (): Promise<boolean> => {
+    const options: Electron.OpenDialogOptions = {
+      title: 'Choose a folder with music',
+      buttonLabel: 'Add Folder',
+      defaultPath: app.getPath('music'),
+      properties: ['openDirectory'],
+    };
+    const folder = await choose(options);
+    if (!folder) return false;
+    // Reading a big folder takes a while, and reports on itself.
+    void files.addFolder(folder);
+    return true;
+  });
+  handle(CHANNELS.removeMusicFolder, folderPathSchema, (path) => files.removeFolder(path));
+  handle(CHANNELS.rescanMusic, z.undefined(), () => files.scan());
+  handle(CHANNELS.lookUpDetails, lookupSchema, ({ id, lookup }) => files.setLookup(id, lookup));
+  handle(CHANNELS.chooseLibraryFile, z.undefined(), async (): Promise<LibraryChoice> => {
+    const path = await choose({
+      title: 'Choose a library exported from iTunes',
+      buttonLabel: 'Use Library',
+      defaultPath: app.getPath('downloads'),
+      filters: [{ name: 'iTunes library', extensions: ['xml'] }],
+      properties: ['openFile'],
+    });
+    if (!path) return 'cancelled';
+    let next: SavedLibrary;
+    try {
+      next = { name: basename(path), songs: parseItunesLibrary(await readFile(path, 'utf8')) };
+    } catch (error) {
+      console.warn('The iTunes library could not be read:', error);
+      return 'unreadable';
+    }
+    // A copy is kept, because the listener may delete the file.
+    await library.write(next);
+    files.setLibrary(next);
+    return 'chosen';
+  });
+  handle(CHANNELS.forgetLibraryFile, z.undefined(), async () => {
+    await library.write(null);
+    files.setLibrary(null);
+  });
+  handle(CHANNELS.controlWebPlayer, webPlayerCommandSchema, (command) => webPlayer.control(command));
+  handle(CHANNELS.openExternal, externalUrlSchema, (url) => shell.openExternal(url));
+
+  ipcMain.on(CHANNELS.driveHaptics, (event, input: unknown) => {
+    if (!isTrustedSender(event.senderFrame, appOrigin)) return;
+    const level = hapticLevelSchema.safeParse(input);
+    // Anything that is not understood lets the devices rest.
+    haptics.manager.drive(level.success ? level.data : null);
+  });
+  // Stopping is always allowed, whoever asks for it.
+  ipcMain.on(CHANNELS.stopHaptics, () => haptics.manager.stop('button'));
+
+  ipcMain.on(CHANNELS.publishPlayback, (event, input: unknown) => {
+    if (!isTrustedSender(event.senderFrame, appOrigin)) return;
+    const snapshot = playbackSnapshotSchema.safeParse(input);
+    if (snapshot.success) presence.publish(snapshot.data);
+    else console.warn('Ignored a malformed playback update:', z.prettifyError(snapshot.error));
+  });
+}
+
+async function choose(options: Electron.OpenDialogOptions): Promise<string | undefined> {
+  const window = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0];
+  const { filePaths } = await (window ? dialog.showOpenDialog(window, options) : dialog.showOpenDialog(options));
+  return filePaths[0];
+}

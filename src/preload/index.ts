@@ -1,0 +1,40 @@
+import { CHANNELS, type AmethystBridge, type Unsubscribe } from '@shared/bridge';
+import { contextBridge, ipcRenderer } from 'electron';
+
+/** The page never sees `ipcRenderer`, only these functions. */
+const bridge: AmethystBridge = {
+  bootstrap: () => ipcRenderer.invoke(CHANNELS.bootstrap),
+  updateSettings: (patch) => ipcRenderer.invoke(CHANNELS.updateSettings, patch),
+  saveDeveloperToken: (token) => ipcRenderer.invoke(CHANNELS.saveDeveloperToken, token),
+  publishPlayback: (snapshot) => ipcRenderer.send(CHANNELS.publishPlayback, snapshot),
+  reconnectPresence: () => ipcRenderer.invoke(CHANNELS.reconnectPresence),
+  onPresenceStatus: (listener) => subscribe(CHANNELS.presenceStatus, listener),
+  savePlaylists: (playlists) => ipcRenderer.invoke(CHANNELS.savePlaylists, playlists),
+  countPlay: (key) => ipcRenderer.invoke(CHANNELS.countPlay, key),
+  driveHaptics: (level) => ipcRenderer.send(CHANNELS.driveHaptics, level),
+  stopHaptics: () => ipcRenderer.send(CHANNELS.stopHaptics),
+  resumeHaptics: () => ipcRenderer.invoke(CHANNELS.resumeHaptics),
+  reconnectHaptics: () => ipcRenderer.invoke(CHANNELS.reconnectHaptics),
+  scanForDevices: () => ipcRenderer.invoke(CHANNELS.scanForDevices),
+  onHapticsStatus: (listener) => subscribe(CHANNELS.hapticsStatus, listener),
+  saveTempo: (key, tempo) => ipcRenderer.invoke(CHANNELS.saveTempo, { key, tempo }),
+  chooseMusicFolder: () => ipcRenderer.invoke(CHANNELS.chooseMusicFolder),
+  removeMusicFolder: (path) => ipcRenderer.invoke(CHANNELS.removeMusicFolder, path),
+  rescanMusic: () => ipcRenderer.invoke(CHANNELS.rescanMusic),
+  lookUpDetails: (id, lookup) => ipcRenderer.invoke(CHANNELS.lookUpDetails, { id, lookup }),
+  chooseLibraryFile: () => ipcRenderer.invoke(CHANNELS.chooseLibraryFile),
+  forgetLibraryFile: () => ipcRenderer.invoke(CHANNELS.forgetLibraryFile),
+  onFilesChanged: (listener) => subscribe(CHANNELS.filesChanged, listener),
+  controlWebPlayer: (command) => ipcRenderer.invoke(CHANNELS.controlWebPlayer, command),
+  onWebPlayerState: (listener) => subscribe(CHANNELS.webPlayerState, listener),
+  openExternal: (url) => ipcRenderer.invoke(CHANNELS.openExternal, url),
+  onHistoryCommand: (listener) => subscribe(CHANNELS.historyCommand, listener),
+};
+
+contextBridge.exposeInMainWorld('amethyst', bridge);
+
+function subscribe<T>(channel: string, listener: (value: T) => void): Unsubscribe {
+  const handler = (_event: Electron.IpcRendererEvent, value: T) => listener(value);
+  ipcRenderer.on(channel, handler);
+  return () => ipcRenderer.removeListener(channel, handler);
+}

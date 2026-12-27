@@ -1,0 +1,32 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "react", "jsx-a11y", "unicorn", "import", "promise"],
+  "categories": { "correctness": "error", "suspicious": "warn", "perf": "warn" },
+  "rules": {
+    "react/react-in-jsx-scope": "off",
+    "react/exhaustive-deps": "error",
+    "react/rules-of-hooks": "error",
+    // The next three are about the React Compiler, which this app does not use.
+    "react/incompatible-library": "off",
+    "react/exhaustive-effect-dependencies": "off",
+    "react/memo-dependencies": "off",
+    // Long lists are drawn row by row, which native tables and selects cannot do.
+    "jsx-a11y/prefer-tag-over-role": "off",
+    // Only used for lists that never change while they are on screen.
+    "react/no-array-index-key": "off",
+    "react/no-unstable-nested-components": ["warn", { "allowAsProps": true }],
+    "import/no-unassigned-import": "off",
+    "no-await-in-loop": "off",
+    "no-shadow": "off",
+    "promise/always-return": "off",
+    "promise/no-promise-in-callback": "off",
+    "unicorn/no-array-sort": "off",
+    "unicorn/prefer-add-event-listener": "off"
+  },
+  "overrides": [
+    { "files": ["tests/**"], "rules": { "unicorn/consistent-function-scoping": "off", "unicorn/no-array-reverse": "off" } },
+    // Playwright's fixtures look like hooks, and must name what they use in their first parameter.
+    { "files": ["tests/e2e/**"], "rules": { "react/rules-of-hooks": "off", "no-empty-pattern": "off" } }
+  ],
+  "ignorePatterns": ["out", "dist", "node_modules", "test-results", "playwright-report"]
+}

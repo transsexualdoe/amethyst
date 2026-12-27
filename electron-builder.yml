@@ -1,0 +1,32 @@
+appId: app.amethyst.player
+productName: Amethyst
+directories:
+  output: dist
+  buildResources: build
+files:
+  - out/**
+  - package.json
+# The castLabs build that npm installed. electron-builder would download the ordinary Electron, which has no Widevine.
+electronDist: node_modules/electron/dist
+npmRebuild: false
+asar: true
+electronLanguages: en-US
+afterSign: scripts/after-sign.mjs
+
+# Switches off the ways to turn the installed app into a general-purpose Node.js.
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableCookieEncryption: true
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+  grantFileProtocolExtraPrivileges: false
+
+win:
+  target: nsis
+  icon: build/icon.ico
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  artifactName: Amethyst-Setup-${version}.${ext}

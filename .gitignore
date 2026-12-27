@@ -1,0 +1,12 @@
+node_modules/
+out/
+dist/
+test-results/
+playwright-report/
+*.log
+
+# Secrets: never commit these.
+.env
+.env.*
+!.env.example
+*.p8
