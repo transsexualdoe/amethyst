@@ -62,7 +62,7 @@ export type DrmStatus = { state: 'ready'; version: string } | { state: 'unavaila
 /** Everything the page needs before it draws anything. */
 export interface Bootstrap {
   appVersion: string;
-  platform: 'win32' | 'darwin' | 'linux';
+  platform: 'win32' | 'darwin' | 'linux' | 'android';
   settings: PublicSettings;
   /** MusicKit runs in the page, so the page has to hold the token. */
   developerToken: string | null;

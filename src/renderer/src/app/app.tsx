@@ -1,3 +1,4 @@
+import { PhoneShell } from '@/components/phone/phone-shell';
 import { Drawer } from '@/components/player/drawer';
 import { NowPlaying } from '@/components/player/now-playing';
 import { PlaybackBar } from '@/components/player/playback-bar';
@@ -8,15 +9,16 @@ import { Sidebar } from '@/components/shell/sidebar';
 import { ContextMenu } from '@/components/ui/context-menu';
 import { Toasts } from '@/components/ui/toasts';
 import { WebPlayerView } from '@/components/web-player/web-player-view';
-import { usePlayer, useUi } from './stores';
+import { useIsPhone, usePlayer, useUi } from './stores';
 import { useShortcuts } from './shortcuts';
 
 export function AppWindow() {
   useShortcuts();
+  const isPhone = useIsPhone();
   return (
     <>
       <Ambient />
-      <Shell />
+      {isPhone ? <PhoneShell /> : <Shell />}
       <Dialogs />
       <ContextMenu />
       <Toasts />

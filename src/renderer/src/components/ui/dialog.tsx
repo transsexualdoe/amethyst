@@ -52,7 +52,7 @@ export function Dialog({ title, onClose, children, className = 'w-[26rem]' }: Di
       }}
       // Only the backdrop belongs to the dialog itself; its contents fill the rest.
       onPointerDown={(event) => event.target === ref.current && closeFromOutside()}
-      className={`glass-raised max-h-[88vh] animate-pop overflow-hidden rounded-2xl p-0 text-base text-ink outline-none ${className}`}
+      className={`glass-raised max-h-[88vh] phone:w-[calc(100vw-1.5rem)] phone:max-w-lg animate-pop overflow-hidden rounded-2xl p-0 text-base text-ink outline-none ${className}`}
     >
       <div className="flex max-h-[88vh] flex-col">
         <header className="flex items-center justify-between gap-4 px-5 pt-4 pb-2">

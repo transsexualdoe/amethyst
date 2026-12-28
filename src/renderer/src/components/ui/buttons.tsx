@@ -27,7 +27,7 @@ export function IconButton({
       title={label}
       aria-label={label}
       aria-pressed={isOn}
-      className={`no-drag relative inline-flex shrink-0 items-center justify-center rounded-lg p-1.5 transition active:scale-90 disabled:pointer-events-none disabled:opacity-35 ${
+      className={`no-drag relative inline-flex shrink-0 items-center justify-center rounded-lg p-1.5 phone:min-h-12 phone:min-w-12 transition active:scale-90 disabled:pointer-events-none disabled:opacity-35 ${
         isOn ? 'text-accent hover:bg-accent/15' : 'text-dim hover:bg-fill-strong hover:text-ink'
       } ${className}`}
       {...props}
@@ -55,7 +55,7 @@ export function Button({ variant = 'secondary', icon: Icon, className = '', chil
   return (
     <button
       type="button"
-      className={`no-drag inline-flex h-8 shrink-0 items-center justify-center gap-2 rounded-lg px-3.5 font-medium whitespace-nowrap transition active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40 ${VARIANTS[variant]} ${className}`}
+      className={`no-drag inline-flex h-8 phone:h-11 phone:rounded-xl phone:px-4.5 shrink-0 items-center justify-center gap-2 rounded-lg px-3.5 font-medium whitespace-nowrap transition active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40 ${VARIANTS[variant]} ${className}`}
       {...props}
     >
       {Icon && <Icon size={14} strokeWidth={2.2} aria-hidden />}

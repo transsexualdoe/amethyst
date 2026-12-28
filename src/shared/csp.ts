@@ -51,6 +51,23 @@ export function contentSecurityPolicy(options: { dev: boolean }): string {
     directives['connect-src']?.push('ws://localhost:*');
   }
 
+  return textOf(directives);
+}
+
+/** The same for the Android app, which only plays the listener's own files. Android itself plays them, and serves the rest. */
+export function androidContentSecurityPolicy(): string {
+  return textOf({
+    'default-src': ["'self'"],
+    'style-src': ["'self'", "'unsafe-inline'"],
+    'img-src': ["'self'", 'data:', ...COVER_SITES],
+    'connect-src': ["'self'", 'https://lrclib.net'],
+    'object-src': ["'none'"],
+    'base-uri': ["'none'"],
+    'form-action': ["'none'"],
+  });
+}
+
+function textOf(directives: Record<string, string[]>): string {
   return Object.entries(directives)
     .map(([name, values]) => `${name} ${values.join(' ')}`)
     .join('; ');

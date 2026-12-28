@@ -18,7 +18,7 @@ export function SongSection({ title, tracks, columns, shownAtFirst, isNumbered =
   const [showsAll, setShowsAll] = useState(false);
   return (
     <section aria-label={title} className="pb-6">
-      <div className="flex h-9 items-center justify-between px-7 pb-1">
+      <div className="flex h-9 items-center justify-between px-7 pb-1 phone:h-12 phone:pr-1 phone:pl-4">
         <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
         {tracks.length > shownAtFirst && (
           <Button variant="plain" onClick={() => setShowsAll(!showsAll)}>

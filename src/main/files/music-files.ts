@@ -1,6 +1,7 @@
 import { readdir, stat } from 'node:fs/promises';
 import { basename, extname, join, resolve, sep } from 'node:path';
-import { FILES_SCHEME, type FilesReport, isUnknown, type Lookup } from '@shared/files';
+import { coverAddress } from '@shared/file-addresses';
+import { type FilesReport, isUnknown, type Lookup } from '@shared/files';
 import { isSameTrack, type Track } from '@shared/track';
 import { z } from 'zod';
 import { trackSchema } from '../schemas';
@@ -472,8 +473,7 @@ function isRecent(at: number): boolean {
 function entryOf({ path, size, mtimeMs, picture }: FoundSong, { track, hasPicture }: SongReading): Entry {
   const { artwork: _old, ...rest } = track;
   const version = hasPicture ? mtimeMs : picture?.mtimeMs;
-  // The page fills in `{w}`, as it does for Apple's pictures. A new version makes it forget the old picture.
-  const url = `${FILES_SCHEME}://cover/${idOf(path)}?v=${Math.round(version ?? 0)}&size={w}`;
+  const url = coverAddress(idOf(path), Math.round(version ?? 0));
   const withCover: Track = version === undefined ? rest : { ...rest, artwork: { url } };
   return { path, size, mtimeMs, hasPicture, cover: hasPicture ? 'inside' : (picture?.path ?? null), track: withCover, reader: READER_VERSION };
 }

@@ -62,6 +62,24 @@ class FileQueue implements MusicKitQueue {
   }
 }
 
+/** The part of an `<audio>` element that is used. On a phone, a player of Android's takes its place. */
+export type AudioPart = Pick<
+  HTMLAudioElement,
+  | 'src'
+  | 'preload'
+  | 'volume'
+  | 'currentTime'
+  | 'duration'
+  | 'paused'
+  | 'ended'
+  | 'seeking'
+  | 'readyState'
+  | 'play'
+  | 'pause'
+  | 'load'
+  | 'removeAttribute'
+> & { addEventListener(name: string, listener: () => void): void };
+
 interface FileMusicOptions {
   /** Asks whether the file behind an address is still there. */
   exists?: (address: string) => Promise<boolean>;
@@ -80,14 +98,14 @@ export class FileMusic implements MusicKitPlayer {
   repeatMode: number = REPEAT_MODE.off;
   continuous = true;
 
-  readonly #audio: HTMLAudioElement;
+  readonly #audio: AudioPart;
   readonly #exists: (address: string) => Promise<boolean>;
   readonly #listeners = new Map<string, Set<(event: unknown) => void>>();
   /** Goes up with every song that is started or stopped, so that late answers can be told apart. */
   #starts = 0;
   #isStarting = false;
 
-  constructor(audio: HTMLAudioElement, { exists = isThere }: FileMusicOptions = {}) {
+  constructor(audio: AudioPart, { exists = isThere }: FileMusicOptions = {}) {
     this.#audio = audio;
     this.#exists = exists;
     this.queue = new FileQueue((name) => this.#emit(name));

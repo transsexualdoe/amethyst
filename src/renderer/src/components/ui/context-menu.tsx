@@ -1,12 +1,23 @@
 import { ChevronRight } from 'lucide-react';
 import { type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useUi } from '@/app/stores';
+import { useIsPhone, useUi } from '@/app/stores';
+import { MenuSheet } from '@/components/phone/menu-sheet';
 import type { MenuItem } from '@/stores/ui';
 
 const EDGE = 8;
 
 /** Shows the menu that was opened last, from wherever in the app that was. */
 export function ContextMenu() {
+  return useIsPhone() ? <PhoneMenu /> : <PopupMenu />;
+}
+
+function PhoneMenu() {
+  const menu = useUi((state) => state.menu);
+  const close = useUi((state) => state.closeMenu);
+  return menu && <MenuSheet items={menu.items} onClose={close} />;
+}
+
+function PopupMenu() {
   const menu = useUi((state) => state.menu);
   const close = useUi((state) => state.closeMenu);
 

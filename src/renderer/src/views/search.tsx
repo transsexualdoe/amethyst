@@ -41,7 +41,7 @@ export function SearchView() {
 
   return (
     <Page label="Search results">
-      <h1 className="truncate px-7 pt-6 pb-4 text-3xl font-bold tracking-tight">Results for “{term}”</h1>
+      <h1 className="truncate px-7 pt-6 pb-4 phone:sr-only text-3xl font-bold tracking-tight">Results for “{term}”</h1>
       {mine.length > 0 && <SongSection title="In Your Library" tracks={mine} columns={COLUMNS} shownAtFirst={FEW_SONGS} />}
       {phase === 'setup' || phase === 'failed' ? (
         <OnlyLibrary term={term} hasMatches={mine.length > 0} />

@@ -30,7 +30,7 @@ function Group({ label, items }: DateGroup<Album | Track>) {
   const songs = useMemo(() => items.filter((item): item is Track => !isAlbum(item)), [items]);
   return (
     <section aria-labelledby={headingId} className="pb-8">
-      <div className="flex items-baseline gap-2.5 px-7 pt-1 pb-3">
+      <div className="flex items-baseline gap-2.5 px-7 pt-1 phone:px-4 pb-3">
         <h2 id={headingId} className="text-xl font-bold tracking-tight">
           {label}
         </h2>

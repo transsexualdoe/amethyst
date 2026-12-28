@@ -42,6 +42,10 @@ export const useFiles: Selector<FilesState> = (selector) => useStore(useApp().fi
 export const useSession: Selector<SessionState> = (selector) => useStore(useApp().session, selector);
 export const usePlaylists: Selector<PlaylistsState> = (selector) => useStore(useApp().playlists, selector);
 export const useSettings: Selector<SettingsState> = (selector) => useStore(useApp().settings, selector);
+/** Phones have a layout of their own. It goes by the system, so that a small window on a PC keeps its own. */
+export const useIsPhone = (): boolean => useSettings((state) => state.platform === 'android');
+/** For texts that name the device. */
+export const useDevice = (): 'PC' | 'phone' => (useIsPhone() ? 'phone' : 'PC');
 /** Whether the listener wants Apple's web player. */
 export const useHasWebPlayer = (): boolean => useSettings((state) => state.settings.webPlayer.enabled);
 export const useHaptics: Selector<HapticsState> = (selector) => useStore(useApp().haptics, selector);

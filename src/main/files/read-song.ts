@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import { stat } from 'node:fs/promises';
 import { basename, dirname, extname } from 'node:path';
-import { FILE_ALBUM_PREFIX, FILES_SCHEME, UNKNOWN_ARTIST } from '@shared/files';
+import { songAddress } from '@shared/file-addresses';
+import { FILE_ALBUM_PREFIX, UNKNOWN_ARTIST } from '@shared/files';
 import type { Track } from '@shared/track';
 import { type IAudioMetadata, parseFile } from 'music-metadata';
 
@@ -42,7 +43,7 @@ export async function readSong(path: string): Promise<SongReading> {
       // When the file came to this PC. Copies can keep an older date of change.
       dateAdded: new Date(birthtimeMs || mtimeMs).toISOString(),
       explicit: false,
-      playParams: { file: `${FILES_SCHEME}://song/${id}` },
+      playParams: { file: songAddress(id) },
       ...Object.fromEntries(Object.entries(optional).filter(([, value]) => value !== undefined)),
     },
   };

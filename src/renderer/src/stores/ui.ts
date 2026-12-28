@@ -16,6 +16,9 @@ export type Route =
   | { view: 'artists'; name?: string }
   | { view: 'albums' }
   | { view: 'songs' }
+  /** Phones have pages in the place of the sidebar. */
+  | { view: 'library' }
+  | { view: 'playlists' }
   | { view: 'album'; id: string; source: 'catalog' | 'library' }
   | { view: 'artist'; id: string }
   | { view: 'playlist'; id: string; source: 'catalog' | 'library' | 'local' }

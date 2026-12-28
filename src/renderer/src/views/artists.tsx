@@ -1,6 +1,6 @@
 import { MicVocal, Play, Shuffle } from 'lucide-react';
 import { useMemo } from 'react';
-import { useLibrary, usePlayer, useUi } from '@/app/stores';
+import { useIsPhone, useLibrary, usePlayer, useUi } from '@/app/stores';
 import { AlbumGrid } from '@/components/library/album-grid';
 import { LibraryGate } from '@/components/library/library-gate';
 import { TrackTable } from '@/components/library/track-table';
@@ -27,42 +27,55 @@ export function ArtistsView({ name }: { name: string | undefined }) {
 function Artists({ name }: { name: string | undefined }) {
   const songs = useLibrary((state) => state.songs);
   const artists = useMemo(() => artistsIn(songs), [songs]);
-  const chosen = artists.find((artist) => artist.name === name) ?? (name === undefined ? artists[0] : undefined);
+  const isPhone = useIsPhone();
+  const named = artists.find((artist) => artist.name === name);
+  const chosen = named ?? (name === undefined && !isPhone ? artists[0] : undefined);
+  const page = chosen ? (
+    <ArtistPage key={chosen.name} name={chosen.name} songs={chosen.songs} />
+  ) : (
+    <EmptyState icon={MicVocal} title={name ?? 'No artists'}>
+      Nothing by this artist is in your library.
+    </EmptyState>
+  );
 
+  if (isPhone) {
+    // The list stays under the page, so that it is where it was after going back.
+    return (
+      <div className="relative h-full">
+        <div inert={name !== undefined} className={`flex h-full ${name === undefined ? '' : 'invisible'}`}>
+          <ArtistList artists={artists} chosen={undefined} />
+        </div>
+        {name !== undefined && <div className="absolute inset-0">{page}</div>}
+      </div>
+    );
+  }
   return (
     <div className="flex h-full">
       <ArtistList artists={artists} chosen={chosen?.name} />
-      <div className="min-w-0 flex-1">
-        {chosen ? (
-          <ArtistPage key={chosen.name} name={chosen.name} songs={chosen.songs} />
-        ) : (
-          <EmptyState icon={MicVocal} title={name ?? 'No artists'}>
-            Nothing by this artist is in your library.
-          </EmptyState>
-        )}
-      </div>
+      <div className="min-w-0 flex-1">{page}</div>
     </div>
   );
 }
 
 function ArtistList({ artists, chosen }: { artists: LibraryArtist[]; chosen: string | undefined }) {
   const navigate = useUi((state) => state.navigate);
+  const isPhone = useIsPhone();
   return (
-    <section className="flex w-60 shrink-0 flex-col border-r border-line">
-      <h1 className="px-5 pt-6 pb-3 text-3xl font-bold tracking-tight">Artists</h1>
+    <section className="flex w-60 shrink-0 flex-col border-r border-line phone:w-full phone:border-0">
+      <h1 className="px-5 pt-6 phone:px-4 phone:pt-1 pb-3 text-3xl font-bold tracking-tight">Artists</h1>
       <ListBox
         label="Artists"
         items={artists}
         chosenIndex={artists.findIndex(({ name }) => name === chosen)}
         onChoose={({ name }) => navigate({ view: 'artists', name })}
-        rowHeight={46}
+        rowHeight={isPhone ? 62 : 46}
         keyOf={({ name }) => name}
-        className="px-2.5"
+        className="px-2.5 phone:px-1.5"
         rowClassName={(isChosen) => `gap-3 rounded-lg px-2.5 ${isChosen ? 'bg-accent/22' : 'hover:bg-fill'}`}
       >
         {({ name, songs }) => (
           <>
-            <Artwork artwork={songs.find((song) => song.artwork)?.artwork} size={32} isRound className="size-8" />
+            <Artwork artwork={songs.find((song) => song.artwork)?.artwork} size={44} isRound className="size-8 phone:size-11" />
             <span className="truncate">{name}</span>
           </>
         )}

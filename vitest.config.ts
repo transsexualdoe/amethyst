@@ -1,5 +1,6 @@
 import { resolve } from 'node:path';
 import { defineConfig } from 'vitest/config';
+import { nodeOnAndroid } from './vite.android.config';
 
 const root = import.meta.dirname;
 
@@ -18,6 +19,16 @@ export default defineConfig({
           name: 'node',
           environment: 'node',
           include: ['tests/unit/{shared,main,scripts}/**/*.test.ts'],
+        },
+      },
+      {
+        extends: true,
+        resolve: { alias: nodeOnAndroid },
+        define: { 'process.platform': '"android"' },
+        test: {
+          name: 'android',
+          environment: 'node',
+          include: ['tests/unit/android/**/*.test.{ts,tsx}'],
         },
       },
       {

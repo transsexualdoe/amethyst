@@ -3,7 +3,7 @@ import type { Ref } from 'react';
 import { useUi } from '@/app/stores';
 import { Button, IconButton } from './buttons';
 
-const PLACE = 'pointer-events-none fixed inset-x-0 bottom-5 flex flex-col items-center gap-2 px-6';
+const PLACE = 'pointer-events-none fixed inset-x-0 bottom-5 phone:bottom-[calc(var(--inset-bottom)+9rem)] phone:px-3 flex flex-col items-center gap-2 px-6';
 
 /** Short messages at the bottom of the window. An open dialog shows them itself. */
 export function Toasts() {

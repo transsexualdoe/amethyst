@@ -34,6 +34,20 @@ Get-FileHash .\Amethyst-Setup-1.0.2.exe -Algorithm SHA256
 
 The first start downloads Widevine, the DRM component, from Google.
 
+## Android
+
+There is also an app for Android phones. It plays the music files on the phone, with the same library, covers, lyrics, playlists, Up Next and name cleaner. Music goes on with the screen off, and the lock screen and headphones control it.
+
+1. Copy `Amethyst-….apk` to the phone and open it there. You need Android 8 or newer.
+2. Android warns about apps from outside the Play Store. Allow the app you opened it with to install apps, if it asks.
+3. Open Amethyst, tap *Add a Folder…* and allow it to see your music.
+
+- **Not in it yet:** Apple Music, Discord, plugins and haptic devices.
+- **Playlists** stay on the phone. They are not shared with the PC.
+- **Hold a song** for its menu. In Up Next, drag songs by the dots.
+- It needs a current *Android System WebView* (version 120 or newer), which the Play Store updates by itself.
+- It has only been tested on a virtual phone with Android 16 so far.
+
 ## Run it from source
 
 You need Windows 10 or 11 and [Node.js](https://nodejs.org) 22.12 or newer.
@@ -221,12 +235,29 @@ If the sound cannot be captured, or a playing song stays silent for three second
 - It works with your own files and with previews. Whether Windows lets protected full songs be captured is not tested yet. To check, sign in, play a full song in Sound mode and see if the panel says *Following the sound* or that the song cannot be heard.
 - A tempo tapped for a preview is kept apart from the one for the full song, because previews start elsewhere in the song.
 
+## Build the Android app
+
+You need JDK 21 and the Android SDK, with `ANDROID_HOME` set to its folder.
+
+```powershell
+npm run build:android
+```
+
+```powershell
+android\gradlew.bat -p android assembleDebug
+```
+
+The app is then in `android/app/build/outputs/apk/debug/`. It lies beside an installed Amethyst and does not touch its data.
+
+`assembleRelease` makes the small, signed app. It reads the signing key from `.amethyst-signing/signing.properties` in your user folder, or from the file named in `AMETHYST_SIGNING`, with the lines `storeFile`, `storePassword`, `keyAlias` and `keyPassword`. Keep the key safe and out of Git: phones only accept an update that is signed with the same key. Raise `versionCode` in `android/app/build.gradle.kts` with every release.
+
 ## Commands
 
 | Command | Does |
 | --- | --- |
 | `npm run dev` | Runs the app and reloads it as you edit |
 | `npm run build`, then `npm start` | Runs the finished build |
+| `npm run build:android` | Makes the page inside the Android app |
 | `npm run package` | Makes a Windows installer in `dist/`, with a DRM signature if EVS is set up |
 | `npx electron scripts/installer-art.mjs` | Draws the pictures of the installer again, after changing the icon or the script |
 | `npm run token` | Makes an Apple developer token |
@@ -266,7 +297,7 @@ Media keys work too.
 - **Apple Music playlists**, with a developer token. Apple's API can create playlists and add songs, but not rename or delete playlists or remove songs. The app offers to make a copy on this PC, where everything works. Playlists on this PC are the default for new ones.
 - **Plays** are counted by this app. Apple does not share its own counts.
 - **Lyrics.** The app shows Apple's lyrics where the API provides them. *Settings → Lyrics → Find more lyrics online* also asks [LRCLIB](https://lrclib.net), a community collection. It is off by default, because it sends the song's title, artist, album and length to lrclib.net. Each song that plays is looked up, also while no lyrics are open. The lyrics of the current song are kept in `current-lyrics.json` in the app's data folder, where other programs on the PC, such as a Dynamic Island, can read them. The file is emptied when the music or the app stops.
-- **Platforms.** Only Windows is tested, and only a Windows installer is set up.
+- **Platforms.** Windows, and Android for your own files. A phone’s browser can also play the PC’s files (see *Your phone*). Nothing else is tested.
 
 ## Structure
 
@@ -279,6 +310,7 @@ amethyst/
 ├─ build/                    app icon
 ├─ scripts/                  token maker and DRM signing
 ├─ docs/plugins/             guide for plugin authors, types and an example
+├─ android/                  Android app: window, playback, files (Kotlin)
 ├─ src/
 │  ├─ main/                  main process: window, security, DRM, IPC
 │  │  ├─ discord/            Rich Presence: connection, activity, rate limit
@@ -292,6 +324,7 @@ amethyst/
 │  ├─ shared/                types and rules used on both sides
 │  │  └─ mixes/              playlists made from listening habits
 │  ├─ renderer/phone/        phone browser library, queue and player
+│  ├─ android/               runs the library of the main process inside the Android app
 │  └─ renderer/src/
 │     ├─ musickit/           MusicKit wrapper: player, catalogue, library
 │     ├─ files/              player for files, their albums, media controls

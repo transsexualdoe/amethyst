@@ -3,7 +3,8 @@ import { ArrowDown, ArrowUp, Ellipsis, Play } from 'lucide-react';
 import { type KeyboardEvent, type MouseEvent, type ReactNode, useId, useMemo, useRef, useState } from 'react';
 import { playCountKey, type Track } from '@shared/track';
 import { trackMenu } from '@/app/menus';
-import { useApp, usePlayer, useUi } from '@/app/stores';
+import { useApp, useIsPhone, usePlayer, useUi } from '@/app/stores';
+import { TrackList } from '@/components/phone/track-list';
 import { useScrollArea } from '@/components/shell/page';
 import { Artwork } from '@/components/ui/artwork';
 import { Equalizer } from '@/components/ui/feedback';
@@ -57,7 +58,7 @@ const ROW_HEIGHT = 30;
 const HEADING_HEIGHT = 28;
 const ROW = 'flex items-center gap-4 pr-3 pl-4';
 
-interface TrackTableProps {
+export interface TrackTableProps {
   label: string;
   tracks: readonly Track[];
   columns: readonly SortColumn[];
@@ -75,8 +76,13 @@ interface TrackTableProps {
   onRemove?: (positions: number[]) => void;
 }
 
-/** The dense list of songs from iTunes. Only the visible rows exist, so it can be any length. */
+/** Songs in the way that suits the device. */
 export function TrackTable(props: TrackTableProps) {
+  return useIsPhone() ? <TrackList {...props} /> : <DenseTable {...props} />;
+}
+
+/** The dense list of songs from iTunes. Only the visible rows exist, so it can be any length. */
+function DenseTable(props: TrackTableProps) {
   const { label, tracks, columns, onSort, numbers, showArtwork = false, limit, onRemove } = props;
   const app = useApp();
   const openMenu = useUi((state) => state.openMenu);

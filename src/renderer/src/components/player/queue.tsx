@@ -12,11 +12,11 @@ import {
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { defaultRangeExtractor, useVirtualizer } from '@tanstack/react-virtual';
-import { Globe, ListMusic, RadioTower, X } from 'lucide-react';
+import { Globe, GripVertical, ListMusic, RadioTower, X } from 'lucide-react';
 import { type CSSProperties, type KeyboardEvent, type MouseEvent, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { trackMenu } from '@/app/menus';
-import { useApp, usePlayer, useUi } from '@/app/stores';
+import { useApp, useIsPhone, usePlayer, useUi } from '@/app/stores';
 import { Artwork } from '@/components/ui/artwork';
 import { Button, IconButton } from '@/components/ui/buttons';
 import { EmptyState, Equalizer } from '@/components/ui/feedback';
@@ -36,6 +36,7 @@ export function QueuePanel() {
   const status = usePlayer((state) => state.status);
   const clearUpcoming = usePlayer((state) => state.clearUpcoming);
   const navigate = useUi((state) => state.navigate);
+  const isPhone = useIsPhone();
   const upcoming = useMemo(() => entries.slice(position + 1), [entries, position]);
 
   if (!current) {
@@ -84,7 +85,7 @@ export function QueuePanel() {
           {upcoming.length > 0 ? (
             <UpcomingList entries={upcoming} />
           ) : (
-            <p className="px-5 py-3 text-dim">Right-click any song and choose “Play Next” or “Play Last” to add it.</p>
+            <p className="px-5 py-3 text-dim">{isPhone ? 'Hold' : 'Right-click'} any song and choose “Play Next” or “Play Last” to add it.</p>
           )}
         </>
       )}
@@ -165,6 +166,8 @@ function QueueRow({ entry, style }: { entry: QueueEntry; style: CSSProperties })
   const openMenu = useUi((state) => state.openMenu);
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: entry.key });
   const player = app.player.getState();
+  // Fingers scroll the list, so there only the handle moves a row.
+  const isPhone = useIsPhone();
 
   const showMenu = (event: MouseEvent) => {
     event.preventDefault();
@@ -196,11 +199,12 @@ function QueueRow({ entry, style }: { entry: QueueEntry; style: CSSProperties })
       <div
         ref={setNodeRef}
         {...attributes}
-        {...listeners}
+        {...(!isPhone && listeners)}
         role="button"
         tabIndex={0}
         onKeyDown={onKeyDown}
         onDoubleClick={() => void player.jumpTo(entry.key)}
+        onClick={() => isPhone && void player.jumpTo(entry.key)}
         onContextMenu={showMenu}
         aria-label={`${entry.track.title} by ${entry.track.artist}`}
         style={{ transform: CSS.Translate.toString(transform), transition }}
@@ -208,8 +212,18 @@ function QueueRow({ entry, style }: { entry: QueueEntry; style: CSSProperties })
       >
         <RowContent
           entry={entry}
-          onRemove={() => player.removeFromQueue([entry.key])}
+          {...(!isPhone && { onRemove: () => player.removeFromQueue([entry.key]) })}
         />
+        {isPhone && (
+          <span
+            {...listeners}
+            aria-hidden
+            onClick={(event) => event.stopPropagation()}
+            className="-mr-2 flex h-full w-12 touch-none items-center justify-center text-faint"
+          >
+            <GripVertical size={18} />
+          </span>
+        )}
       </div>
     </div>
   );

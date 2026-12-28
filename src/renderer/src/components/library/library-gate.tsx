@@ -1,6 +1,6 @@
 import { FolderPlus, Globe, LibraryBig, LogIn } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { useActions, useFiles, useHasWebPlayer, useLibrary, useSession, useSettings, useUi } from '@/app/stores';
+import { useActions, useDevice, useFiles, useHasWebPlayer, useLibrary, useSession, useSettings, useUi } from '@/app/stores';
 import { ConnectionProblem } from '@/components/shell/connection-problem';
 import { Button } from '@/components/ui/buttons';
 import { Centered } from '@/components/ui/centered';
@@ -19,6 +19,7 @@ export function LibraryGate({ children }: { children: ReactNode }) {
   const progress = useLibrary((state) => state.progress);
   const error = useLibrary((state) => state.error);
   const refresh = useLibrary((state) => state.refresh);
+  const device = useDevice();
 
   if (!isEmpty) return children;
   if (isConnecting || isReadingFiles) {
@@ -47,13 +48,14 @@ export function LibraryGate({ children }: { children: ReactNode }) {
   return (
     <Centered>
       <EmptyState icon={LibraryBig} title="Your library is empty">
-        Right-click a song or an album and choose “Add to Library”.
+        {device === 'phone' ? 'Hold' : 'Right-click'} a song or an album and choose “Add to Library”.
       </EmptyState>
     </Centered>
   );
 }
 
 function EmptyLibrary() {
+  const device = useDevice();
   const actions = useActions();
   const hasToken = useSettings((state) => state.developerToken !== null);
   const hasWebPlayer = useHasWebPlayer();
@@ -85,8 +87,8 @@ function EmptyLibrary() {
         }
       >
         {hasToken
-          ? 'Add music files from this PC, or sign in to see your Apple Music library.'
-          : `Add music files from this PC.${hasWebPlayer ? ' Your Apple Music library is under Apple Music.' : ''}`}
+          ? `Add music files from this ${device}, or sign in to see your Apple Music library.`
+          : `Add music files from this ${device}.${hasWebPlayer ? ' Your Apple Music library is under Apple Music.' : ''}`}
       </EmptyState>
     </Centered>
   );

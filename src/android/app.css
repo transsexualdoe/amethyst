@@ -1,0 +1,4 @@
+@import '../renderer/src/styles/app.css';
+
+/* The styles are made from the classes in the code, and most of it is not in this folder. */
+@source '../renderer/src';

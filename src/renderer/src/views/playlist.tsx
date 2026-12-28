@@ -1,6 +1,6 @@
 import { HardDrive, ListMusic } from 'lucide-react';
 import { collectionMenu, playlistActionsMenu } from '@/app/menus';
-import { useActions, useApp, usePlaylists, useUi } from '@/app/stores';
+import { useActions, useApp, useDevice, usePlaylists, useUi } from '@/app/stores';
 import { Cover, Hero, HeroSkeleton, PlaylistCover } from '@/components/library/hero';
 import { Centered } from '@/components/ui/centered';
 import { TrackTable } from '@/components/library/track-table';
@@ -18,6 +18,7 @@ export function PlaylistView({ id, source }: { id: string; source: 'catalog' | '
 function LocalPlaylistView({ id }: { id: string }) {
   const app = useApp();
   const playlist = usePlaylists((state) => state.local.find((candidate) => candidate.id === id));
+  const device = useDevice();
   const removeAt = usePlaylists((state) => state.removeAt);
 
   if (!playlist) {
@@ -35,7 +36,7 @@ function LocalPlaylistView({ id }: { id: string }) {
         title={name}
         byline={
           <span className="inline-flex items-center gap-1.5 text-base text-dim">
-            <HardDrive size={14} aria-hidden /> Kept on this PC
+            <HardDrive size={14} aria-hidden /> Kept on this {device}
           </span>
         }
         tracks={tracks}
@@ -120,9 +121,10 @@ function ApplePlaylistView({ id, source }: { id: string; source: 'catalog' | 'li
 }
 
 function EmptyPlaylist() {
+  const device = useDevice();
   return (
     <EmptyState icon={ListMusic} title="No songs yet">
-      Right-click a song anywhere and choose “Add to Playlist”.
+      {device === 'phone' ? 'Hold' : 'Right-click'} a song anywhere and choose “Add to Playlist”.
     </EmptyState>
   );
 }

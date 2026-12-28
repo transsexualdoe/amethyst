@@ -1,6 +1,6 @@
 import { ChevronsUpDown } from 'lucide-react';
 import { useMemo } from 'react';
-import { useLibrary, useViewPrefs } from '@/app/stores';
+import { useIsPhone, useLibrary, useViewPrefs } from '@/app/stores';
 import { AlbumGrid } from '@/components/library/album-grid';
 import { LibraryGate } from '@/components/library/library-gate';
 import { TrackTable } from '@/components/library/track-table';
@@ -29,7 +29,10 @@ export function AlbumsView() {
 function Albums() {
   const albums = useLibrary((state) => state.albums);
   const songs = useLibrary((state) => state.songs);
-  const layout = useViewPrefs((state) => state.albumsLayout);
+  const isPhone = useIsPhone();
+  const chosenLayout = useViewPrefs((state) => state.albumsLayout);
+  // Phones have a page with all songs already.
+  const layout = isPhone ? 'grid' : chosenLayout;
   const order = useViewPrefs((state) => state.albumSort);
   const change = useViewPrefs((state) => state.change);
   const sorted = useMemo(() => sortAlbums(albums, order), [albums, order]);
@@ -43,7 +46,7 @@ function Albums() {
               aria-label="Order"
               value={order}
               onChange={(event) => change({ albumSort: event.target.value as AlbumSort })}
-              className="h-7.5 appearance-none rounded-lg bg-fill pr-8 pl-3 transition hover:bg-fill-strong [&>option]:bg-raised"
+              className="h-7.5 phone:h-11 appearance-none rounded-lg bg-fill pr-8 pl-3 transition hover:bg-fill-strong [&>option]:bg-raised"
             >
               {Object.entries(ORDERS).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -54,12 +57,14 @@ function Albums() {
             <ChevronsUpDown size={13} aria-hidden className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-dim" />
           </div>
         )}
-        <Segmented
-          label="Layout"
-          value={layout}
-          options={LAYOUTS}
-          onChange={(albumsLayout) => change({ albumsLayout })}
-        />
+        {!isPhone && (
+          <Segmented
+            label="Layout"
+            value={layout}
+            options={LAYOUTS}
+            onChange={(albumsLayout) => change({ albumsLayout })}
+          />
+        )}
       </PageHeader>
       {layout === 'grid' ? (
         <AlbumGrid label="Albums" items={sorted} />

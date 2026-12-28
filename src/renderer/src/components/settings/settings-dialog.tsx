@@ -1,4 +1,4 @@
-import { useActions, useApp, useHasWebPlayer, useSession, useSettings, useUi } from '@/app/stores';
+import { useActions, useApp, useHasWebPlayer, useIsPhone, useSession, useSettings, useUi } from '@/app/stores';
 import { Button, Switch } from '@/components/ui/buttons';
 import { Dialog } from '@/components/ui/dialog';
 import { AdvancedSettings } from './advanced-section';
@@ -13,17 +13,24 @@ export function SettingsDialog() {
   const appVersion = useSettings((state) => state.appVersion);
   // A message about something in there opens it.
   const isAdvanced = useUi((state) => state.dialog?.type === 'settings' && state.dialog.isAdvanced === true);
+  const isPhone = useIsPhone();
   return (
     <Dialog title="Settings" onClose={close} className="w-[36rem] max-w-[92vw]">
       <div className="flex flex-col gap-6">
-        <DisplaySection />
+        {!isPhone && <DisplaySection />}
         <FilesSection />
-        <PhoneSection />
-        <AppleMusicSection />
-        <DiscordSection />
+        {!isPhone && (
+          <>
+            <PhoneSection />
+            <AppleMusicSection />
+            <DiscordSection />
+          </>
+        )}
         <LyricsSection />
-        <AdvancedSettings isOpenAtFirst={isAdvanced} />
-        <p className="text-center text-xs text-faint">Amethyst {appVersion}. Not made or endorsed by Apple or Discord.</p>
+        {!isPhone && <AdvancedSettings isOpenAtFirst={isAdvanced} />}
+        <p className="text-center text-xs text-faint">
+          Amethyst {appVersion}. Not made or endorsed by Apple{isPhone ? '' : ' or Discord'}.
+        </p>
       </div>
     </Dialog>
   );
@@ -121,6 +128,7 @@ function LyricsSection() {
   const { report } = useApp();
   const useLrclib = useSettings((state) => state.settings.lyrics.useLrclib);
   const update = useSettings((state) => state.update);
+  const isPhone = useIsPhone();
   return (
     <Section title="Lyrics">
       <Row
@@ -133,7 +141,7 @@ function LyricsSection() {
           />
         }
       >
-        Used when Apple has none. The song’s title, artist, album and length are sent to lrclib.net, a free community
+        {isPhone ? '' : 'Used when Apple has none. '}The song’s title, artist, album and length are sent to lrclib.net, a free community
         collection.
       </Row>
     </Section>

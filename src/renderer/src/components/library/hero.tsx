@@ -33,13 +33,13 @@ export function Hero({ artwork, title, byline, detail, notes, tracks, menu, onAd
   };
 
   return (
-    <header className="flex items-end gap-7 px-7 pt-7 pb-6">
-      <div className="relative w-52 shrink-0 xl:w-60">
+    <header className="flex items-end gap-7 px-7 pt-7 pb-6 phone:flex-col phone:items-center phone:gap-5 phone:px-5 phone:pt-3 phone:text-center">
+      <div className="relative w-52 shrink-0 xl:w-60 phone:w-56">
         <div className="absolute -inset-5 rounded-full bg-accent/25 blur-3xl" aria-hidden />
         <div className="relative">{artwork}</div>
       </div>
-      <div className="min-w-0 flex-1">
-        <h1 className="line-clamp-2 text-3xl font-bold tracking-tight text-balance">{title}</h1>
+      <div className="min-w-0 flex-1 phone:w-full">
+        <h1 className="line-clamp-2 text-3xl phone:text-2xl font-bold tracking-tight text-balance">{title}</h1>
         {byline && <div className="mt-1 truncate text-xl text-accent-ink">{byline}</div>}
         <p className="mt-1.5 text-sm text-dim">
           {[detail, isEmpty ? '' : `${formatCount(tracks.length, 'song')}, ${formatLength(lengthOf(tracks))}`]
@@ -51,17 +51,17 @@ export function Hero({ artwork, title, byline, detail, notes, tracks, menu, onAd
             {notes}
           </p>
         )}
-        <div className="mt-5 flex items-center gap-2">
+        <div className="mt-5 flex items-center gap-2 phone:gap-3">
           <Button
             variant="primary"
             icon={Play}
             disabled={isEmpty}
             onClick={() => void playTracks(tracks, { shuffle: false })}
-            className="min-w-26"
+            className="min-w-26 phone:flex-1"
           >
             Play
           </Button>
-          <Button icon={Shuffle} disabled={isEmpty} onClick={() => void playTracks(tracks, { shuffle: true })} className="min-w-26">
+          <Button icon={Shuffle} disabled={isEmpty} onClick={() => void playTracks(tracks, { shuffle: true })} className="min-w-26 phone:flex-1">
             Shuffle
           </Button>
           {action}

@@ -78,7 +78,7 @@ interface TileFrameProps {
 function TileFrame({ title, subtitle, label, artwork, size = 176, isRound = false, menu, onOpen, onPlay }: TileFrameProps) {
   const openMenu = useUi((state) => state.openMenu);
   const overlayButton =
-    'absolute bottom-2 z-10 flex size-8 items-center justify-center rounded-full bg-black/55 text-white opacity-0 backdrop-blur-md transition group-focus-within/tile:opacity-100 group-hover/tile:opacity-100 hover:bg-accent active:scale-90';
+    'absolute bottom-2 z-10 flex size-8 items-center justify-center rounded-full bg-black/55 text-white opacity-0 backdrop-blur-md transition group-focus-within/tile:opacity-100 group-hover/tile:opacity-100 hover:bg-accent active:scale-90 phone:hidden';
 
   const showMenu = (event: MouseEvent) => {
     event.preventDefault();
@@ -120,7 +120,7 @@ function TileFrame({ title, subtitle, label, artwork, size = 176, isRound = fals
         )}
       </div>
       <p className="mt-2 truncate font-medium">{title}</p>
-      <p className="h-[18px] truncate text-dim">{subtitle}</p>
+      <p className="h-[18px] truncate text-dim phone:h-5 phone:text-sm">{subtitle}</p>
     </article>
   );
 }

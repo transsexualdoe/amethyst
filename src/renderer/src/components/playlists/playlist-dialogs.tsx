@@ -1,7 +1,7 @@
 import { HardDrive, ListMusic, type LucideIcon } from 'lucide-react';
 import { type FormEvent, type ReactNode, useState } from 'react';
 import type { Track } from '@shared/track';
-import { useActions, useApp, usePlaylists, useSession, useUi } from '@/app/stores';
+import { useActions, useApp, useDevice, useIsPhone, usePlaylists, useSession, useUi } from '@/app/stores';
 import { Button } from '@/components/ui/buttons';
 import { Dialog } from '@/components/ui/dialog';
 import { formatCount } from '@/lib/format';
@@ -9,7 +9,7 @@ import { toMusicError } from '@/musickit/errors';
 import type { PlaylistTarget } from '@/stores/playlists';
 
 const FIELD =
-  'h-9 w-full rounded-lg border border-line-strong bg-black/30 px-3 transition outline-none placeholder:text-faint focus:border-accent focus:ring-3 focus:ring-accent/25';
+  'h-9 w-full phone:h-12 rounded-lg border border-line-strong bg-black/30 px-3 transition outline-none placeholder:text-faint focus:border-accent focus:ring-3 focus:ring-accent/25';
 
 type Place = PlaylistTarget['source'];
 
@@ -17,6 +17,7 @@ export function NewPlaylistDialog({ tracks }: { tracks: readonly Track[] }) {
   const actions = useActions();
   const close = useUi((state) => state.closeDialog);
   const isSignedIn = useSession((state) => state.isSignedIn);
+  const isPhone = useIsPhone();
   const hasFiles = tracks.some((track) => track.source === 'file');
   const [name, setName] = useState('');
   const [place, setPlace] = useState<Place>('local');
@@ -49,7 +50,7 @@ export function NewPlaylistDialog({ tracks }: { tracks: readonly Track[] }) {
           onChange={(event) => setName(event.target.value)}
           className={FIELD}
         />
-        <fieldset className="flex flex-col gap-2">
+        {!isPhone && <fieldset className="flex flex-col gap-2">
           <legend className="mb-2 text-sm font-medium text-dim">Keep it</legend>
           <PlaceOption
             icon={HardDrive}
@@ -72,7 +73,7 @@ export function NewPlaylistDialog({ tracks }: { tracks: readonly Track[] }) {
             isDisabled={!isSignedIn || hasFiles}
             onChoose={() => setPlace('library')}
           />
-        </fieldset>
+        </fieldset>}
         {tracks.length > 0 && <p className="text-sm text-dim">{formatCount(tracks.length, 'song')} will be added.</p>}
         {problem && (
           <p role="alert" className="text-sm text-danger">
@@ -157,6 +158,7 @@ export function RenamePlaylistDialog({ id, name: oldName }: { id: string; name: 
 }
 
 export function DeletePlaylistDialog({ id, name }: { id: string; name: string }) {
+  const device = useDevice();
   const { ui } = useApp();
   const close = useUi((state) => state.closeDialog);
   const remove = usePlaylists((state) => state.remove);
@@ -165,13 +167,13 @@ export function DeletePlaylistDialog({ id, name }: { id: string; name: string })
     const { route, navigate } = ui.getState();
     remove(id);
     close();
-    if (route.view === 'playlist' && route.id === id) navigate({ view: 'songs' });
+    if (route.view === 'playlist' && route.id === id) navigate({ view: device === 'phone' ? 'playlists' : 'songs' });
   };
 
   return (
     <Dialog title="Delete Playlist?" onClose={close} className="w-96">
       <p className="text-dim">
-        “{name}” will be removed from this PC. The songs themselves are kept.
+        “{name}” will be removed from this {device}. The songs themselves are kept.
       </p>
       <Footer onCancel={close}>
         <Button data-autofocus variant="danger" onClick={confirm}>

@@ -1,4 +1,4 @@
-import { useHasWebPlayer, useSession, useUi } from '@/app/stores';
+import { useHasWebPlayer, useIsPhone, useSession, useUi } from '@/app/stores';
 import { Centered } from '@/components/ui/centered';
 import { ConnectionProblem } from './connection-problem';
 import { Setup } from '@/components/settings/setup';
@@ -13,6 +13,9 @@ import { BrowseView } from '@/views/browse';
 import { ListenNowView } from '@/views/listen-now';
 import { MixView } from '@/views/mix';
 import { MixesView } from '@/views/mixes';
+import { PhoneLibraryView } from '@/views/phone/library';
+import { PhonePlaylistsView } from '@/views/phone/playlists';
+import { PhoneSongsView } from '@/views/phone/songs';
 import { PlaylistView } from '@/views/playlist';
 import { PluginView } from '@/views/plugin';
 import { RadioView } from '@/views/radio';
@@ -64,6 +67,7 @@ function WebView() {
 }
 
 function View({ route }: { route: Route }) {
+  const isPhone = useIsPhone();
   switch (route.view) {
     case 'welcome':
       return <WelcomeView />;
@@ -88,7 +92,11 @@ function View({ route }: { route: Route }) {
     case 'albums':
       return <AlbumsView />;
     case 'songs':
-      return <SongsView />;
+      return isPhone ? <PhoneSongsView /> : <SongsView />;
+    case 'library':
+      return <PhoneLibraryView />;
+    case 'playlists':
+      return <PhonePlaylistsView />;
     case 'album':
       return <AlbumView id={route.id} source={route.source} />;
     case 'artist':

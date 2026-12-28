@@ -1,7 +1,7 @@
 import type { Mix } from '@shared/mixes/make-mixes';
 import { Play, Sparkles } from 'lucide-react';
 import { useLayoutEffect } from 'react';
-import { useApp, useListening, usePlayer, useUi } from '@/app/stores';
+import { useApp, useDevice, useListening, usePlayer, useUi } from '@/app/stores';
 import { PlaylistCover } from '@/components/library/hero';
 import { LibraryGate } from '@/components/library/library-gate';
 import { Page, PageHeader } from '@/components/shell/page';
@@ -21,6 +21,7 @@ function Mixes() {
   const { player } = useApp();
   const refresh = useListening((state) => state.refresh);
   const mixes = useMixes();
+  const device = useDevice() === 'PC' ? 'computer' : 'phone';
 
   // Before anything is drawn, so that no old mixes flash up.
   useLayoutEffect(() => refresh(player.getState().playCounts), [refresh, player]);
@@ -30,7 +31,7 @@ function Mixes() {
       <PageHeader title="Your Mixes" detail="Playlists made from what you listen to. They change as you do." />
       {mixes.length === 0 ? (
         <EmptyState icon={Sparkles} title="Your mixes will appear here">
-          Play some of your own music files first. Amethyst learns what you like on this computer, and nothing about it is sent anywhere.
+          Play some of your own music files first. Amethyst learns what you like on this {device}, and nothing about it is sent anywhere.
         </EmptyState>
       ) : (
         <ul aria-label="Your Mixes" className="grid grid-cols-[repeat(auto-fill,minmax(184px,1fr))] gap-x-6 gap-y-8 px-7 pt-2">

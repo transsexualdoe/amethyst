@@ -1,12 +1,16 @@
 import { FileInput, FolderPlus, RefreshCw } from 'lucide-react';
-import { useActions, useApp, useFiles, useLibrary, useSettings } from '@/app/stores';
+import { useActions, useApp, useDevice, useFiles, useLibrary, useSettings } from '@/app/stores';
 import { Button, Switch } from '@/components/ui/buttons';
 import { formatCount } from '@/lib/format';
 import { Row, Section } from './section';
 
+/** Where Android keeps the listener's files. Nobody else needs to know. */
+const PHONE_MEMORY = '/storage/emulated/0/';
+
 /** The folders with the listener's own music files. */
 export function FilesSection() {
   const actions = useActions();
+  const device = useDevice();
   const { report } = useApp();
   const folders = useFiles((state) => state.folders);
   const scan = useFiles((state) => state.scan);
@@ -22,7 +26,8 @@ export function FilesSection() {
   return (
     <Section title="Your Music Files">
       <Row
-        title="Folders on this PC"
+        title={`Folders on this ${device}`}
+        isWide
         control={
           <div className="flex shrink-0 gap-2">
             {folders.length > 0 && (
@@ -50,7 +55,7 @@ export function FilesSection() {
         <div key={path} className="flex items-center justify-between gap-6 px-4 py-2.5">
           <div className="min-w-0">
             <p className="truncate select-text" title={path}>
-              {path}
+              {device === 'phone' ? path.replace(PHONE_MEMORY, '') : path}
             </p>
             {isMissing && <p className="text-sm text-danger">This folder cannot be found right now.</p>}
           </div>
@@ -59,7 +64,7 @@ export function FilesSection() {
           </Button>
         </div>
       ))}
-      <Row
+      {device === 'PC' && <Row
         title="iTunes library"
         control={
           <div className="flex shrink-0 gap-2">
@@ -73,7 +78,7 @@ export function FilesSection() {
         {library
           ? `${formatCount(library.matched, 'song')} in your folders got their dates and details from “${library.name}”.`
           : 'Gives your songs the dates you added them in iTunes. In iTunes, choose File › Library › Export Library.'}
-      </Row>
+      </Row>}
       <Row
         title="Look up missing details"
         control={

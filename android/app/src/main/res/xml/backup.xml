@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Playlists, plays and settings move to a new phone. The list of files is made again there. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="file" path="playlists.json" />
+        <include domain="file" path="plays.json" />
+        <include domain="file" path="settings.json" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="playlists.json" />
+        <include domain="file" path="plays.json" />
+        <include domain="file" path="settings.json" />
+    </device-transfer>
+</data-extraction-rules>

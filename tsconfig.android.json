@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "types": ["vite/client", "node"],
+    "paths": {
+      "@shared/*": ["./src/shared/*"],
+      "@/*": ["./src/renderer/src/*"],
+      "music-metadata-core": ["./node_modules/music-metadata/lib/core.d.ts"]
+    }
+  },
+  "include": ["src/android", "src/renderer/src/env.d.ts", "tests/unit/android", "tests/support/fake-phone.ts", "docs/plugins/amethyst.d.ts"]
+}

@@ -15,14 +15,11 @@ import {
   Plus,
   Puzzle,
   Radio,
-  Search,
   Settings,
   Sparkles,
-  X,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { playlistActionsMenu } from '@/app/menus';
-import { SEARCH_FIELD_ID } from '@/app/shortcuts';
 import {
   useActions,
   useApp,
@@ -41,6 +38,7 @@ import { IconButton } from '@/components/ui/buttons';
 import { formatCount } from '@/lib/format';
 import type { Route } from '@/stores/ui';
 import { Gem } from './gem';
+import { SearchField } from './search-field';
 
 const WEB_PLAYER: NavItem = { route: { view: 'web' }, label: 'Apple Music', icon: Globe };
 
@@ -118,44 +116,6 @@ export function Sidebar() {
       <StopDevicesBar />
       <Footer />
     </aside>
-  );
-}
-
-function SearchField() {
-  const term = useUi((state) => state.searchTerm);
-  const setTerm = useUi((state) => state.setSearchTerm);
-  const navigate = useUi((state) => state.navigate);
-
-  return (
-    <div className="relative mx-2.5 mb-2">
-      <Search size={14} aria-hidden className="absolute top-1/2 left-2.5 -translate-y-1/2 text-faint" />
-      <input
-        id={SEARCH_FIELD_ID}
-        type="text"
-        role="searchbox"
-        aria-label="Search"
-        placeholder="Search"
-        spellCheck={false}
-        value={term}
-        onFocus={() => navigate({ view: 'search' })}
-        onChange={(event) => {
-          setTerm(event.target.value);
-          navigate({ view: 'search' });
-        }}
-        onKeyDown={(event) => event.key === 'Escape' && (term ? setTerm('') : event.currentTarget.blur())}
-        className="h-7.5 w-full rounded-lg border border-line bg-black/25 pr-7 pl-8 transition outline-none placeholder:text-faint focus:border-accent focus:ring-3 focus:ring-accent/25"
-      />
-      {term && (
-        <button
-          type="button"
-          aria-label="Clear the search"
-          onClick={() => setTerm('')}
-          className="absolute top-1/2 right-1.5 -translate-y-1/2 rounded-full p-1 text-dim hover:text-ink"
-        >
-          <X size={12} aria-hidden />
-        </button>
-      )}
-    </div>
   );
 }
 

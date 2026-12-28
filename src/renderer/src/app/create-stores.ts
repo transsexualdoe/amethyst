@@ -1,6 +1,6 @@
 import type { AmethystBridge, Bootstrap } from '@shared/bridge';
 import type { Track } from '@shared/track';
-import { FileMusic, fileMusicKit } from '@/files/file-music';
+import { type AudioPart, FileMusic, fileMusicKit } from '@/files/file-music';
 import { showFilesOnMediaControls } from '@/files/media-session';
 import { createHapticsStore } from '@/haptics/store';
 import { createPluginsStore } from '@/plugins/store';
@@ -33,13 +33,28 @@ export type Stores = ReturnType<typeof createStores>;
 const WEB_PLAYER_OFF =
   'This song is from Apple Music. In Settings, turn on Apple Music or add a developer token.';
 
+interface StoresOptions {
+  /** Plays the listener's files. */
+  audio?: AudioPart;
+  /** Asks whether the file behind an address is still there. */
+  fileExists?: (address: string) => Promise<boolean>;
+  /** Shows them outside the app, on the media controls of the system. */
+  showOnMediaControls?: typeof showFilesOnMediaControls;
+}
+
 /** Creates every part of the app and connects them. Nothing else here is global. */
-export function createStores(boot: Bootstrap, bridge: AmethystBridge) {
+export function createStores(
+  boot: Bootstrap,
+  bridge: AmethystBridge,
+  { audio = new Audio(), fileExists, showOnMediaControls = showFilesOnMediaControls }: StoresOptions = {},
+) {
+  const isPhone = boot.platform === 'android';
   const ui = createUiStore(
     startPage({
       hasToken: boot.developerToken !== null,
       hasWebPlayer: boot.settings.webPlayer.enabled,
       hasFiles: boot.files.folders.length > 0,
+      isPhone,
     }),
   );
   ui.subscribe(({ route }, before) => {
@@ -48,10 +63,10 @@ export function createStores(boot: Bootstrap, bridge: AmethystBridge) {
   const viewPrefs = createViewPrefsStore();
   const appleMusic = new PlayerController();
   const fileController = new PlayerController();
-  fileController.attach(new FileMusic(new Audio()), fileMusicKit);
+  fileController.attach(new FileMusic(audio, { ...(fileExists && { exists: fileExists }) }), fileMusicKit);
   const web = new WebEngine({ send: (command) => void bridge.controlWebPlayer(command) });
   const deck = new Deck({ apple: appleMusic, files: fileController, web });
-  showFilesOnMediaControls({ files: fileController, player: deck });
+  showOnMediaControls({ files: fileController, player: deck });
   const hasWebPlayer = () => settings.getState().settings.webPlayer.enabled;
   bridge.onWebPlayerState((state) => {
     if (hasWebPlayer()) web.update(state);
@@ -121,7 +136,7 @@ export function createStores(boot: Bootstrap, bridge: AmethystBridge) {
       add: (id, tracks) => addToApplePlaylist(api, id, tracks),
     },
     onSaveFailed: () =>
-      ui.getState().toast({ text: 'Your playlists could not be saved to this PC.', tone: 'problem' }),
+      ui.getState().toast({ text: `Your playlists could not be saved to this ${isPhone ? 'phone' : 'PC'}.`, tone: 'problem' }),
   });
 
   const files = createFilesStore({

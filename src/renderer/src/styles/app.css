@@ -2,6 +2,8 @@
 
 /* For windows that are only as high as half a small screen. */
 @custom-variant short (@media (height < 720px));
+/* The Android app. Its page is marked as such, whatever the size of the screen. */
+@custom-variant phone (&:where([data-phone] *));
 
 /*
  * The whole look is built from these variables. Changing the two accent
@@ -86,6 +88,7 @@
   --default-transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
 
   --animate-pop: pop 160ms var(--ease-soft);
+  --animate-sheet: sheet 240ms var(--ease-soft);
   --animate-rise: rise 260ms var(--ease-soft);
   --animate-fade: fade 220ms ease-out;
   --animate-shimmer: shimmer 1.6s ease-in-out infinite;
@@ -94,6 +97,11 @@
     from {
       opacity: 0;
       transform: scale(0.96);
+    }
+  }
+  @keyframes sheet {
+    from {
+      transform: translateY(100%);
     }
   }
   @keyframes rise {
@@ -466,6 +474,62 @@
     background: rgb(5 4 8 / 0.55);
     backdrop-filter: blur(6px);
     animation: fade 180ms ease-out;
+  }
+}
+
+/* Phones are held closer than a screen, but touched with fingers. */
+[data-phone] {
+  /* The bars of Android, which the page lies under. The app fills them in. */
+  --inset-top: 0px;
+  --inset-bottom: 0px;
+
+  --text-2xs: 11px;
+  --text-2xs--line-height: 14px;
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 13px;
+  --text-sm--line-height: 18px;
+  --text-base: 15px;
+  --text-base--line-height: 21px;
+  --text-lg: 17px;
+  --text-lg--line-height: 23px;
+  --text-xl: 20px;
+  --text-xl--line-height: 26px;
+  --text-2xl: 24px;
+  --text-2xl--line-height: 30px;
+  --text-3xl: 32px;
+  --text-3xl--line-height: 38px;
+
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+
+  ::-webkit-scrollbar {
+    display: none;
+  }
+  /* Blurring what lies behind costs too much there while scrolling. */
+  .glass {
+    background: #15121c;
+    backdrop-filter: none;
+  }
+  .glass-raised {
+    background: #221e2c;
+    backdrop-filter: none;
+  }
+  dialog::backdrop {
+    backdrop-filter: none;
+  }
+  .ambient img {
+    display: none;
+  }
+  .slider {
+    height: 32px;
+  }
+  .slider-track {
+    height: 5px;
+  }
+  .slider-thumb {
+    opacity: 1;
+    transform: none;
   }
 }
 
