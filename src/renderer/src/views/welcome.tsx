@@ -14,29 +14,41 @@ export function WelcomeView() {
       <div className="m-auto w-full max-w-2xl animate-rise px-7 py-8">
         <Gem className="mx-auto size-16 drop-shadow-[0_8px_30px_rgb(168_85_247/0.55)]" />
         <h1 className="mt-5 text-center text-2xl font-bold tracking-tight">Where is your music?</h1>
-        <p className="mt-2 text-center text-dim">{hasWebPlayer
+        <p className="mt-2 text-center text-dim">
+          {hasWebPlayer
             ? 'You can use both, and change your mind at any time.'
-            : 'Apple’s web player is off. You can turn it on in Settings.'}</p>
-        <div className={`mt-7 grid gap-4 ${hasWebPlayer ? 'lg:grid-cols-2' : ''}`}>
-          {hasWebPlayer && <Choice icon={Globe} title="On Apple Music" action={<Button variant="primary" onClick={() => navigate({ view: 'web' })}>Open Apple Music</Button>}>
-            Opens Apple’s own web player inside Amethyst. Sign in there with your subscription, or listen to previews without
-            one.
-          </Choice>}
-          <Choice icon={FolderPlus} title="On this PC" action={<Button variant="primary" onClick={() => void actions.addMusicFolder()}>Add a Folder…</Button>}>
-            Plays your own music files, with albums, playlists and Up Next. The files are never moved or changed. Missing
-            artists, albums and covers are looked up at Apple, which you can turn off in Settings.
+            : 'Apple Music is turned off. You can turn it on in Settings.'}
+        </p>
+        <div className={`mt-7 grid gap-4 ${hasWebPlayer ? 'md:grid-cols-2' : ''}`}>
+          {hasWebPlayer && (
+            <Choice
+              icon={Globe}
+              title="Apple Music"
+              action={
+                <Button variant="primary" onClick={() => navigate({ view: 'web' })}>
+                  Open Apple Music
+                </Button>
+              }
+            >
+              Listen with your Apple Music subscription. You sign in on Apple’s own page.
+            </Choice>
+          )}
+          <Choice
+            icon={FolderPlus}
+            title="Music on this computer"
+            action={
+              <div className="flex flex-wrap gap-2">
+                <Button variant="primary" onClick={() => void actions.addDefaultMusicFolder()}>
+                  Use my Music folder
+                </Button>
+                <Button onClick={() => void actions.addMusicFolder()}>Choose another folder…</Button>
+              </div>
+            }
+          >
+            Play the music files you already have. Amethyst never moves or changes them. It looks up missing artists and
+            covers online, which you can turn off in Settings.
           </Choice>
         </div>
-        <p className="mt-6 text-center text-sm text-faint">
-          Do you have an Apple developer token?{' '}
-          <button
-            type="button"
-            onClick={() => navigate({ view: 'listen-now' })}
-            className="rounded text-accent-ink hover:underline"
-          >
-            Connect with it
-          </button>
-        </p>
       </div>
     </div>
   );

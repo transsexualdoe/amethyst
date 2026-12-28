@@ -25,7 +25,7 @@ async function openWithMusic(app: RunningApp): Promise<string> {
   const folder = join(app.profile, 'My Music');
   await putMusic(folder);
   await choose(app, folder);
-  await app.button('Add a Folder…').click();
+  await app.button('Choose another folder…').click();
   await expect(app.row('Songs', 'First Light')).toBeVisible();
   return folder;
 }
@@ -34,7 +34,7 @@ test('plays music files without an Apple account', async ({ launch, discord }) =
   const app = await launch({ isSetUp: false });
   const { page } = app;
   await choose(app, null);
-  await app.button('Add a Folder…').click();
+  await app.button('Choose another folder…').click();
   await expect(page.getByRole('heading', { name: 'Where is your music?' })).toBeVisible();
   await openWithMusic(app);
   await expect(app.row('Songs', 'Loose Song')).toBeVisible();
@@ -105,7 +105,7 @@ test('only one source plays at a time, and devices stop with files too', async (
     const app = await launch({ isSetUp: false });
     const { page } = app;
     await openWithMusic(app);
-    await app.button('Settings').click();
+    await app.openAdvancedSettings();
     const dialog = page.getByRole('dialog', { name: 'Settings' });
     await dialog.getByLabel('Intiface address').fill(intiface.url);
     await page.keyboard.press('Enter');

@@ -18,7 +18,7 @@ export function serveFiles(files: MusicFiles, origin: string): void {
   );
 }
 
-function shrink(picture: Buffer, size: number): Buffer | null {
+export function shrink(picture: Buffer, size: number): Buffer | null {
   const image = nativeImage.createFromBuffer(picture);
   if (image.isEmpty()) return null;
   const { width, height } = image.getSize();

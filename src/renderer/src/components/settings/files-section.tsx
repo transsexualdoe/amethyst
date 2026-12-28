@@ -84,8 +84,8 @@ export function FilesSection() {
           />
         }
       >
-        Finds missing artists, albums, genres, years and covers at Apple, SoundCloud and MusicBrainz. They are sent what is
-        known of the song, such as its title, artist, album, file name or SoundCloud number. Your files stay as they are.
+        Fills in missing artists, albums and covers. For this, what is known of a song (title, artist, album, file name or
+        SoundCloud number) is sent to Apple, SoundCloud and MusicBrainz. Your files stay as they are.
         {lookingUp > 0 && <p role="status">{formatCount(lookingUp, 'song')} left to look up.</p>}
       </Row>
     </Section>

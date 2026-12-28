@@ -13,7 +13,7 @@ const panelOf = (app: RunningApp) => app.page.getByRole('complementary', { name:
 
 /** Switches the feature on. The address comes first, so that a real Intiface on this computer is never reached. */
 async function turnOn(app: RunningApp, intiface: FakeIntiface, mode = 'Pattern'): Promise<void> {
-  await app.button('Settings').click();
+  await app.openAdvancedSettings();
   const dialog = app.page.getByRole('dialog', { name: 'Settings' });
   await dialog.getByLabel('Intiface address').fill(intiface.url);
   await app.page.keyboard.press('Enter');
@@ -41,7 +41,7 @@ test('is off at first, then connects, lists devices and keeps to the limit', asy
   // Half of full speed is the limit at first, and patterns start at 70 % of it.
   await expect.poll(() => intiface.values.at(-1)).toBe(7);
 
-  await app.button('Settings').click();
+  await app.openAdvancedSettings();
   const dialog = page.getByRole('dialog', { name: 'Settings' });
   await expect(dialog.getByRole('list', { name: 'Devices' })).toHaveText('Test Vibrator');
   await dialog.getByRole('slider', { name: 'Maximum intensity' }).focus();
@@ -65,7 +65,7 @@ const STOPS: Record<string, (app: RunningApp, intiface: FakeIntiface) => Promise
   },
   'the stop button': (app) => app.button('Stop Devices').click(),
   'the stop button in an open dialog': async (app) => {
-    await app.button('Settings').click();
+    await app.openAdvancedSettings();
     await app.page.getByRole('dialog').getByRole('button', { name: 'Stop Devices' }).click();
   },
   'the stop button in the full-screen player': async (app) => {

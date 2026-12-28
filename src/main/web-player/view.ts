@@ -29,7 +29,8 @@ export function allowWebPlayer({ window, player, isOn, onStopShortcut }: WebPlay
     allow(isAllowedToWebPlayer(permission, contents.getURL()));
   });
   partition.setPermissionCheckHandler((_contents, permission, origin) => isAllowedToWebPlayer(permission, origin));
-  partition.on('will-download', (event) => event.preventDefault());
+  partition.on('will-download', blockDownload);
+  window.once('closed', () => partition.removeListener('will-download', blockDownload));
 
   window.webContents.on('will-attach-webview', (event, preferences, view) => {
     if (!isOn() || !isWebPlayerView(view)) {
@@ -76,6 +77,10 @@ export function allowWebPlayer({ window, player, isOn, onStopShortcut }: WebPlay
     page.on('render-process-gone', () => player.forget());
     page.on('destroyed', () => player.forget());
   });
+}
+
+function blockDownload(event: Electron.Event): void {
+  event.preventDefault();
 }
 
 function keepOnAppleSites(page: WebContents): void {

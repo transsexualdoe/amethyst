@@ -54,7 +54,7 @@ test('groups songs by the dates in a library from iTunes, with covers from Sound
   await put(join(music, 'gull - Slow Tide [2082129307].mp3'), mp3(null, 30));
   await put(join(music, 'gull - New One [2082129308].mp3'), mp3(null, 30));
   await willChoose(app, music);
-  await app.button('Add a Folder…').click();
+  await app.button('Choose another folder…').click();
   await expect(app.row('Songs', 'Glass Harbour')).toContainText('Paper Lanterns');
   await app.open('Recently Added');
   await expect.poll(() => headings(page)).toEqual(['Today']);

@@ -1,4 +1,4 @@
-import type { Track } from '@shared/track';
+import { artistOf, plain, type Track } from '@shared/track';
 import { compareText } from './sort';
 
 /** The choices made in the column browser; `null` means “All”. */
@@ -22,7 +22,6 @@ export interface BrowserColumns {
 const UNKNOWN = 'Unknown';
 
 const genreOf = (track: Track) => track.genre || UNKNOWN;
-export const artistOf = (track: Track) => track.albumArtist || track.artist || UNKNOWN;
 const albumOf = (track: Track) => track.album || UNKNOWN;
 
 /** What each column lists. Every column is narrowed by the ones to its left. */
@@ -75,11 +74,6 @@ function searchText(track: Track): string {
     searchTexts.set(track, text);
   }
   return text;
-}
-
-/** Lower case and without accents, so “deja vu” finds “Déjà Vu”. */
-export function plain(text: string): string {
-  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 }
 
 function countValues(tracks: readonly Track[], read: (track: Track) => string): ColumnValue[] {

@@ -2,7 +2,7 @@ import type { Route } from '@/stores/ui';
 import { readPref, writePref } from './prefs';
 
 const PREF = 'start';
-const LIBRARY_VIEWS = new Set<Route['view']>(['recently-added', 'artists', 'albums', 'songs', 'album', 'playlist']);
+const LIBRARY_VIEWS = new Set<Route['view']>(['mixes', 'mix', 'recently-added', 'artists', 'albums', 'songs', 'album', 'playlist']);
 
 interface StartOptions {
   hasToken: boolean;

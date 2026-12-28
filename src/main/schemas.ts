@@ -1,8 +1,10 @@
+import type { CurrentLyrics } from '@shared/current-lyrics';
 import type { Lookup } from '@shared/files';
 import type { HapticsSettings, Tempo } from '@shared/haptics';
+import type { ListeningHistory } from '@shared/listening';
 import type { LocalPlaylist } from '@shared/local-playlists';
 import type { PlaybackSnapshot } from '@shared/presence';
-import type { SettingsPatch } from '@shared/settings';
+import { type SettingsPatch, TEXT_SIZES } from '@shared/settings';
 import type { Track } from '@shared/track';
 import type { WebPlayerCommand } from '@shared/web-player';
 import { z } from 'zod';
@@ -72,6 +74,19 @@ export const playbackSnapshotSchema = z
   })
   .nullable() satisfies z.ZodType<PlaybackSnapshot | null>;
 
+const lyricsText = z.string().max(200_000);
+
+export const currentLyricsSchema = z
+  .object({
+    trackName: text,
+    artistName: text,
+    albumName: text,
+    duration: z.number().nonnegative(),
+    syncedLyrics: lyricsText.nullable(),
+    plainLyrics: lyricsText,
+  })
+  .nullable() satisfies z.ZodType<CurrentLyrics | null>;
+
 const share = z.number().min(0).max(1);
 
 export const hapticsSettingsSchema = z.object({
@@ -108,7 +123,9 @@ export const settingsPatchSchema = z.object({
   lyrics: z.object({ useLrclib: z.boolean().optional() }).optional(),
   haptics: hapticsSettingsSchema.partial().optional(),
   webPlayer: z.object({ enabled: z.boolean().optional() }).optional(),
+  phone: z.object({ enabled: z.boolean() }).optional(),
   files: z.object({ lookUp: z.boolean().optional() }).optional(),
+  appearance: z.object({ textSize: z.enum(TEXT_SIZES) }).optional(),
 }) satisfies z.ZodType<SettingsPatch>;
 
 export const pluginIdSchema = z.string().min(1).max(64);
@@ -118,6 +135,10 @@ export const pluginDataSchema = z.object({ id: pluginIdSchema, json: z.string().
 
 export const developerTokenSchema = z.string().trim().min(1).max(8000).nullable();
 export const playCountKeySchema = id;
+export const listeningHistorySchema = z.record(
+  z.string(),
+  z.object({ plays: z.array(z.number().nonnegative()), skips: z.number().int().nonnegative() }),
+) satisfies z.ZodType<ListeningHistory>;
 export const externalUrlSchema = z.url({ protocol: /^https$/ }).max(4000);
 
 export const lookupSchema = z.object({ id, lookup: z.enum(['again', 'decline']) }) satisfies z.ZodType<{ id: string; lookup: Lookup }>;

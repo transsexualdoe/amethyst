@@ -22,7 +22,7 @@ test('shows messages above an open dialog, where they can be read and dismissed'
   await app.electron.evaluate(({ dialog }, file) => {
     dialog.showOpenDialog = (async () => ({ canceled: false, filePaths: [file] })) as never;
   }, path);
-  await app.button('Settings').click();
+  await app.openAdvancedSettings();
   await app.button('Choose a File…').click();
   await expect.poll(() => isOnTop(app, message)).toBe(true);
   await app.button('Dismiss').click();
@@ -41,13 +41,13 @@ test('shows messages above an open dialog, where they can be read and dismissed'
 test('keeps what was typed when a click beside the dialog closes it', async ({ launch }) => {
   const app = await launch({ isSetUp: false });
   const { page } = app;
-  await app.button('Settings').click();
+  await app.openAdvancedSettings();
   await app.button('Change…').click();
   await app.button('Change Anyway').click();
   await page.getByLabel('Application ID').fill('1234567890123456789');
   await page.mouse.click(OUTSIDE.x, OUTSIDE.y);
   await expect(page.getByRole('dialog')).toBeHidden();
-  await app.button('Settings').click();
+  await app.openAdvancedSettings();
   await expect(page.getByText('1234567890123456789')).toBeVisible();
 });
 

@@ -1,6 +1,5 @@
-import type { Track } from '@shared/track';
+import { artistOf, type Track } from '@shared/track';
 import type { Album } from '@/musickit/collections';
-import { artistOf } from './library-filter';
 import { compareText } from './sort';
 
 /** The albums that hold at least one of these songs. */

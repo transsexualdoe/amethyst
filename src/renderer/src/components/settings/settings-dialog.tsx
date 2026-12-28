@@ -1,28 +1,28 @@
-import { useState } from 'react';
-import { inspectDeveloperToken } from '@shared/developer-token';
 import { useActions, useApp, useHasWebPlayer, useSession, useSettings, useUi } from '@/app/stores';
-import { HapticsSection } from '@/components/haptics/settings-section';
 import { Button, Switch } from '@/components/ui/buttons';
 import { Dialog } from '@/components/ui/dialog';
-import { DiscordIdRow } from './discord-id-row';
+import { AdvancedSettings } from './advanced-section';
+import { DisplaySection } from './display-section';
 import { FilesSection } from './files-section';
-import { PluginsSection } from './plugins-section';
+import { PhoneSection } from './phone-section';
 import { PresenceStatusLine } from './presence-status';
 import { Row, Section } from './section';
-import { TokenForm, TokenSummary } from './token-form';
 
 export function SettingsDialog() {
   const close = useUi((state) => state.closeDialog);
   const appVersion = useSettings((state) => state.appVersion);
+  // A message about something in there opens it.
+  const isAdvanced = useUi((state) => state.dialog?.type === 'settings' && state.dialog.isAdvanced === true);
   return (
     <Dialog title="Settings" onClose={close} className="w-[36rem] max-w-[92vw]">
       <div className="flex flex-col gap-6">
+        <DisplaySection />
         <FilesSection />
+        <PhoneSection />
         <AppleMusicSection />
         <DiscordSection />
         <LyricsSection />
-        <HapticsSection />
-        <PluginsSection />
+        <AdvancedSettings isOpenAtFirst={isAdvanced} />
         <p className="text-center text-xs text-faint">Amethyst {appVersion}. Not made or endorsed by Apple or Discord.</p>
       </div>
     </Dialog>
@@ -30,46 +30,10 @@ export function SettingsDialog() {
 }
 
 function AppleMusicSection() {
-  const [openedAt] = useState(() => Date.now());
-  const [isReplacing, setReplacing] = useState(false);
-  const source = useSettings((state) => state.settings.developerToken.source);
-  const token = useSettings((state) => state.developerToken);
-  const drm = useSettings((state) => state.drm);
-  const saveToken = useSettings((state) => state.saveToken);
-  const { report: showProblem } = useApp();
-  const report = token ? inspectDeveloperToken(token, openedAt, window.location.origin) : null;
-
   return (
     <Section title="Apple Music">
       <WebPlayerRow />
       <AccountRow />
-      {report && !isReplacing ? (
-        <Row
-          title="Developer token"
-          control={
-            <div className="flex gap-2">
-              {source === 'saved' && (
-                <Button onClick={() => void saveToken(null).catch(showProblem)}>Remove</Button>
-              )}
-              <Button onClick={() => setReplacing(true)}>Replace…</Button>
-            </div>
-          }
-        >
-          <TokenSummary report={report} />
-          <p className="text-faint">
-            {source === 'environment' ? 'Read from APPLE_DEVELOPER_TOKEN.' : 'Stored encrypted on this PC.'}
-          </p>
-        </Row>
-      ) : (
-        <div className="px-4 py-3">
-          <TokenForm />
-        </div>
-      )}
-      <Row title="Full songs">
-        {drm.state === 'ready'
-          ? `Widevine ${drm.version} is installed. Playing full songs also needs a subscription and a signed copy of the app.`
-          : `Only previews can play: ${drm.reason}`}
-      </Row>
     </Section>
   );
 }
@@ -80,17 +44,17 @@ function WebPlayerRow() {
   const update = useSettings((state) => state.update);
   return (
     <Row
-      title="Web player"
+      title="Apple Music"
       control={
         <Switch
-          label="Web player"
+          label="Show Apple Music"
           isOn={isOn}
           onChange={(enabled) => void update({ webPlayer: { enabled } }).catch(report)}
         />
       }
     >
-      Plays Apple Music with nothing but your subscription. You sign in and out on Apple’s own page. Turning this off hides
-      it and stops its music, but keeps you signed in.
+      Listen with your subscription. You sign in and out on Apple’s own page. Turning this off hides it and stops its
+      music, but keeps you signed in.
     </Row>
   );
 }
@@ -149,7 +113,6 @@ function DiscordSection() {
       >
         <PresenceStatusLine />
       </Row>
-      <DiscordIdRow />
     </Section>
   );
 }
@@ -161,10 +124,10 @@ function LyricsSection() {
   return (
     <Section title="Lyrics">
       <Row
-        title="Look for lyrics on LRCLIB"
+        title="Find more lyrics online"
         control={
           <Switch
-            label="Look for lyrics on LRCLIB"
+            label="Find more lyrics online"
             isOn={useLrclib}
             onChange={(isOn) => void update({ lyrics: { useLrclib: isOn } }).catch(report)}
           />

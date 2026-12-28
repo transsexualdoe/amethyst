@@ -1,13 +1,15 @@
 import { BUILT_IN_DISCORD_ID } from '@shared/discord';
 import { DEFAULT_HAPTICS } from '@shared/haptics';
-import type { DiscordIdSource, PublicSettings, SettingsPatch, ValueSource } from '@shared/settings';
+import { type DiscordIdSource, type PublicSettings, type SettingsPatch, TEXT_SIZES, type ValueSource } from '@shared/settings';
 import { z } from 'zod';
 import { hapticsSettingsSchema } from '../schemas';
 import { JsonFile } from './json-file';
 
 const UNDECIDED_DISCORD = { enabled: false, isDecided: false };
 const DEFAULT_WEB_PLAYER = { enabled: true };
+const DEFAULT_PHONE = { enabled: false };
 const DEFAULT_FILES = { lookUp: true };
+const DEFAULT_APPEARANCE = { textSize: 'large' as const };
 
 const storedSettingsSchema = z.object({
   /** Encrypted by the operating system, then base64. */
@@ -26,7 +28,9 @@ const storedSettingsSchema = z.object({
     .optional()
     .transform((saved) => ({ ...DEFAULT_HAPTICS, ...withoutUndefined(saved) })),
   webPlayer: z.object({ enabled: z.boolean() }).default(DEFAULT_WEB_PLAYER),
+  phone: z.object({ enabled: z.boolean() }).default(DEFAULT_PHONE),
   files: z.object({ lookUp: z.boolean() }).default(DEFAULT_FILES),
+  appearance: z.object({ textSize: z.enum(TEXT_SIZES) }).default(DEFAULT_APPEARANCE),
   window: z
     .object({
       x: z.number(),
@@ -78,7 +82,9 @@ export class SettingsStore {
         lyrics: { useLrclib: false },
         haptics: DEFAULT_HAPTICS,
         webPlayer: DEFAULT_WEB_PLAYER,
+        phone: DEFAULT_PHONE,
         files: DEFAULT_FILES,
+        appearance: DEFAULT_APPEARANCE,
       }),
     });
     return new SettingsStore(options, file, await file.read());
@@ -96,7 +102,9 @@ export class SettingsStore {
       lyrics: { ...this.#stored.lyrics },
       haptics: { ...this.#stored.haptics },
       webPlayer: { ...this.#stored.webPlayer },
+      phone: { ...this.#stored.phone },
       files: { ...this.#stored.files },
+      appearance: { ...this.#stored.appearance },
     };
   }
 
@@ -119,7 +127,9 @@ export class SettingsStore {
       lyrics: { ...this.#stored.lyrics, ...withoutUndefined(patch.lyrics) },
       haptics: { ...this.#stored.haptics, ...withoutUndefined(patch.haptics) },
       webPlayer: { ...this.#stored.webPlayer, ...withoutUndefined(patch.webPlayer) },
+      phone: patch.phone ?? this.#stored.phone,
       files: { ...this.#stored.files, ...withoutUndefined(patch.files) },
+      appearance: patch.appearance ?? this.#stored.appearance,
     });
   }
 

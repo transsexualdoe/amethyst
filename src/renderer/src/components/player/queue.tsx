@@ -62,8 +62,8 @@ export function QueuePanel() {
       {mode === 'web' ? (
         <EmptyState
           icon={Globe}
-          title="Playing in the web player"
-          action={<Button onClick={() => navigate({ view: 'web' })}>Show Web Player</Button>}
+          title="Playing in Apple Music"
+          action={<Button onClick={() => navigate({ view: 'web' })}>Show Apple Music</Button>}
         >
           Apple’s page keeps its own list of what comes next. It is at the right end of the player there.
         </EmptyState>

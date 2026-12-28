@@ -17,6 +17,7 @@ import {
   Radio,
   Search,
   Settings,
+  Sparkles,
   X,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -41,7 +42,7 @@ import { formatCount } from '@/lib/format';
 import type { Route } from '@/stores/ui';
 import { Gem } from './gem';
 
-const WEB_PLAYER: NavItem = { route: { view: 'web' }, label: 'Web Player', icon: Globe };
+const WEB_PLAYER: NavItem = { route: { view: 'web' }, label: 'Apple Music', icon: Globe };
 
 /** These need a developer token. */
 const DISCOVER: NavItem[] = [
@@ -51,6 +52,7 @@ const DISCOVER: NavItem[] = [
 ];
 
 const LIBRARY: NavItem[] = [
+  { route: { view: 'mixes' }, label: 'Your Mixes', icon: Sparkles },
   { route: { view: 'recently-added' }, label: 'Recently Added', icon: Clock },
   { route: { view: 'artists' }, label: 'Artists', icon: MicVocal },
   { route: { view: 'albums' }, label: 'Albums', icon: Disc3 },
@@ -72,7 +74,9 @@ export function Sidebar() {
   const hasToken = useSettings((state) => state.developerToken !== null);
   const hasWebPlayer = useHasWebPlayer();
   const pluginPages = usePlugins((state) => state.pages);
-  const fromApple = [...(hasToken ? DISCOVER : []), ...(hasWebPlayer ? [WEB_PLAYER] : [])];
+  // Beside the pages of a developer token, Apple's own page needs another name.
+  const webPlayer = hasToken ? { ...WEB_PLAYER, label: 'Web Player' } : WEB_PLAYER;
+  const fromApple = [...(hasToken ? DISCOVER : []), ...(hasWebPlayer ? [webPlayer] : [])];
 
   return (
     <aside className="glass z-20 flex w-(--sidebar-width) shrink-0 flex-col border-r border-line">
@@ -90,7 +94,7 @@ export function Sidebar() {
       <SearchField />
       <nav aria-label="Main" className="min-h-0 flex-1 overflow-y-auto px-2.5 pb-3">
         {fromApple.length > 0 && (
-          <Group title="Apple Music">
+          <Group title={hasToken ? 'Apple Music' : undefined}>
             {fromApple.map((item) => (
               <NavButton key={item.label} {...item} />
             ))}
@@ -112,7 +116,7 @@ export function Sidebar() {
       </nav>
       <LibraryProgress />
       <StopDevicesBar />
-      <Account />
+      <Footer />
     </aside>
   );
 }
@@ -155,13 +159,15 @@ function SearchField() {
   );
 }
 
-function Group({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+function Group({ title, action, children }: { title?: string | undefined; action?: ReactNode; children: ReactNode }) {
   return (
     <section className="mt-3">
-      <div className="flex h-6 items-center justify-between pr-0.5 pl-2.5">
-        <h2 className="text-xs font-semibold text-faint">{title}</h2>
-        {action}
-      </div>
+      {title && (
+        <div className="flex h-6 items-center justify-between pr-0.5 pl-2.5">
+          <h2 className="text-xs font-semibold text-faint">{title}</h2>
+          {action}
+        </div>
+      )}
       <ul>{children}</ul>
     </section>
   );
@@ -273,6 +279,27 @@ function LibraryProgress() {
   );
 }
 
+function Footer() {
+  const openDialog = useUi((state) => state.openDialog);
+  const hasToken = useSettings((state) => state.developerToken !== null);
+
+  return (
+    <footer className="border-t border-line p-2">
+      {hasToken && <Account />}
+      <button
+        type="button"
+        onClick={() => openDialog({ type: 'settings' })}
+        className="flex h-8 w-full items-center gap-2.5 rounded-lg px-2.5 text-left transition hover:bg-fill"
+      >
+        <Settings size={17} aria-hidden className="shrink-0 text-accent" />
+        <span className="min-w-0 flex-1 truncate">Settings</span>
+        <PresenceDot />
+      </button>
+    </footer>
+  );
+}
+
+/** Who is signed in with the developer token. */
 function Account() {
   const actions = useActions();
   const isSignedIn = useSession((state) => state.isSignedIn);
@@ -280,38 +307,24 @@ function Account() {
   const isReady = useSession((state) => state.phase === 'ready');
   const hasSubscription = useSession((state) => state.hasSubscription);
   const openDialog = useUi((state) => state.openDialog);
-  const hasToken = useSettings((state) => state.developerToken !== null);
-  const navigate = useUi((state) => state.navigate);
-  const hasWebPlayer = useHasWebPlayer();
-  const openSettings = () => openDialog({ type: 'settings' });
-  const [title, detail, onClick]: [string, string, () => void] = !hasToken
-    ? hasWebPlayer
-      ? ['Apple Music', 'Open the web player', () => navigate({ view: 'web' })]
-      : ['Your Music', 'Files on this PC', () => navigate({ view: 'songs' })]
-    : isSignedIn
-      ? ['Apple Music', hasSubscription === false ? 'No subscription' : 'Signed in', openSettings]
-      : [isSigningIn ? 'Signing in…' : 'Sign In', 'Playing previews only', () => void actions.signIn()];
+  const [title, detail, onClick]: [string, string, () => void] = isSignedIn
+    ? ['Apple Music', hasSubscription === false ? 'No subscription' : 'Signed in', () => openDialog({ type: 'settings' })]
+    : [isSigningIn ? 'Signing in…' : 'Sign In', 'Playing previews only', () => void actions.signIn()];
 
   return (
-    <footer className="flex items-center gap-1 border-t border-line p-2">
-      <button
-        type="button"
-        onClick={onClick}
-        // There is nothing to sign in to before Apple Music has answered.
-        disabled={isSigningIn || (hasToken && !isSignedIn && !isReady)}
-        className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition hover:bg-fill disabled:opacity-60"
-      >
-        <CircleUserRound size={24} strokeWidth={1.5} aria-hidden className="shrink-0 text-accent-ink" />
-        <span className="min-w-0">
-          <span className="block truncate font-medium">{title}</span>
-          <span className="block truncate text-xs text-faint">{detail}</span>
-        </span>
-      </button>
-      <span className="relative">
-        <IconButton icon={Settings} label="Settings" onClick={openSettings} />
-        <PresenceDot className="pointer-events-none absolute right-0.5 bottom-0.5 ring-2 ring-[#17141f]" />
+    <button
+      type="button"
+      onClick={onClick}
+      // There is nothing to sign in to before Apple Music has answered.
+      disabled={isSigningIn || (!isSignedIn && !isReady)}
+      className="flex w-full min-w-0 items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition hover:bg-fill disabled:opacity-60"
+    >
+      <CircleUserRound size={24} strokeWidth={1.5} aria-hidden className="shrink-0 text-accent-ink" />
+      <span className="min-w-0">
+        <span className="block truncate font-medium">{title}</span>
+        <span className="block truncate text-xs text-faint">{detail}</span>
       </span>
-    </footer>
+    </button>
   );
 }
 

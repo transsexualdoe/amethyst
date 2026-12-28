@@ -66,9 +66,10 @@ function EmptyLibrary() {
         title="Your library lives here"
         action={
           <div className="flex flex-wrap justify-center gap-2">
-            <Button variant="primary" icon={FolderPlus} onClick={() => void actions.addMusicFolder()}>
-              Add a Folder…
+            <Button variant="primary" icon={FolderPlus} onClick={() => void actions.addDefaultMusicFolder()}>
+              Use my Music folder
             </Button>
+            <Button onClick={() => void actions.addMusicFolder()}>Choose another folder…</Button>
             {hasToken ? (
               <Button icon={LogIn} disabled={isSigningIn} onClick={() => void actions.signIn()}>
                 {isSigningIn ? 'Signing In…' : 'Sign In'}
@@ -76,7 +77,7 @@ function EmptyLibrary() {
             ) : (
               hasWebPlayer && (
                 <Button icon={Globe} onClick={() => navigate({ view: 'web' })}>
-                  Open Web Player
+                  Open Apple Music
                 </Button>
               )
             )}
@@ -85,22 +86,30 @@ function EmptyLibrary() {
       >
         {hasToken
           ? 'Add music files from this PC, or sign in to see your Apple Music library.'
-          : `Add music files from this PC.${hasWebPlayer ? ' Your Apple Music library is in the web player.' : ''}`}
+          : `Add music files from this PC.${hasWebPlayer ? ' Your Apple Music library is under Apple Music.' : ''}`}
       </EmptyState>
     </Centered>
   );
 }
 
 function NoSongs() {
+  const actions = useActions();
   const openDialog = useUi((state) => state.openDialog);
   return (
     <Centered>
       <EmptyState
         icon={LibraryBig}
         title="No songs found"
-        action={<Button onClick={() => openDialog({ type: 'settings' })}>Settings</Button>}
+        action={
+          <div className="flex flex-wrap justify-center gap-2">
+            <Button variant="primary" icon={FolderPlus} onClick={() => void actions.addMusicFolder()}>
+              Choose another folder…
+            </Button>
+            <Button onClick={() => openDialog({ type: 'settings' })}>Settings</Button>
+          </div>
+        }
       >
-        Your folders hold no music files that Amethyst can play. You can choose others in Settings.
+        Your folders hold no music files that Amethyst can play.
       </EmptyState>
     </Centered>
   );

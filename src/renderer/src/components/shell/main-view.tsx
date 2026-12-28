@@ -11,6 +11,8 @@ import { ArtistView } from '@/views/artist';
 import { ArtistsView } from '@/views/artists';
 import { BrowseView } from '@/views/browse';
 import { ListenNowView } from '@/views/listen-now';
+import { MixView } from '@/views/mix';
+import { MixesView } from '@/views/mixes';
 import { PlaylistView } from '@/views/playlist';
 import { PluginView } from '@/views/plugin';
 import { RadioView } from '@/views/radio';
@@ -75,6 +77,10 @@ function View({ route }: { route: Route }) {
       return <RadioView />;
     case 'search':
       return <SearchView />;
+    case 'mixes':
+      return <MixesView />;
+    case 'mix':
+      return <MixView id={route.id} />;
     case 'recently-added':
       return <RecentlyAddedView />;
     case 'artists':

@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { expect, test } from './support/app';
 
 /** Written for this test. */
@@ -23,7 +25,7 @@ test('looks on LRCLIB only when asked to, and follows the song', async ({ launch
   expect(asked).toEqual([]);
 
   await app.button('Open Settings').click();
-  await page.getByRole('switch', { name: 'Look for lyrics on LRCLIB' }).click();
+  await page.getByRole('switch', { name: 'Find more lyrics online' }).click();
   await page.keyboard.press('Escape');
   const lyrics = page.getByTestId('synced-lyrics');
   await expect(lyrics).toBeVisible();
@@ -50,4 +52,21 @@ test('looks on LRCLIB only when asked to, and follows the song', async ({ launch
   await page.keyboard.press('Escape');
   await expect(player).toBeHidden();
   expect(app.errors).toEqual([]);
+});
+
+test('shares the lyrics of the current song with other programs, until it quits', async ({ launch }) => {
+  const app = await launch();
+  const shared = async () => JSON.parse(await readFile(join(app.profile, 'current-lyrics.json'), 'utf8')) as unknown;
+  app.apple.lrclib = () => ({ syncedLyrics: LINES.join('\n') });
+  await app.page.evaluate('window.amethyst.updateSettings({ lyrics: { useLrclib: true } })');
+  await app.page.reload();
+  await app.openAlbum('Tidewater');
+  await app.row('Tidewater', 'Paper Lanterns').dblclick();
+  await expect.poll(shared).toMatchObject({
+    trackName: 'Paper Lanterns',
+    artistName: 'The Beacons',
+    syncedLyrics: expect.stringContaining('[00:03.000] Nobody asked them to stay') as unknown,
+  });
+  await app.restart();
+  expect(await shared()).toBeNull();
 });

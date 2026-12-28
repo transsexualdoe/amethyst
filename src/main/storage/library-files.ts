@@ -1,11 +1,17 @@
+import type { CurrentLyrics } from '@shared/current-lyrics';
 import type { Tempo } from '@shared/haptics';
 import type { LocalPlaylist } from '@shared/local-playlists';
 import { z } from 'zod';
-import { localPlaylistsSchema, tempoSchema } from '../schemas';
+import { currentLyricsSchema, localPlaylistsSchema, tempoSchema } from '../schemas';
 import { JsonFile } from './json-file';
 
 export function openLocalPlaylists(path: string): JsonFile<LocalPlaylist[]> {
   return new JsonFile<LocalPlaylist[]>(path, { schema: localPlaylistsSchema, fallback: () => [] });
+}
+
+/** Where other programs on this PC find the lyrics of the current song. */
+export function openCurrentLyrics(path: string): JsonFile<CurrentLyrics | null> {
+  return new JsonFile<CurrentLyrics | null>(path, { schema: currentLyricsSchema, fallback: () => null });
 }
 
 /** How often each song was played in this app, for the “Plays” column. */
@@ -30,8 +36,12 @@ export class PlayCounts {
     return Object.fromEntries(this.#counts);
   }
 
+  of(key: string): number {
+    return this.#counts.get(key) ?? 0;
+  }
+
   async add(key: string): Promise<number> {
-    const total = (this.#counts.get(key) ?? 0) + 1;
+    const total = this.of(key) + 1;
     this.#counts.set(key, total);
     await this.#file.write(this.all());
     return total;

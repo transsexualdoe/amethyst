@@ -79,9 +79,9 @@ function OnlyLibrary({ term, hasMatches }: { term: string; hasMatches: boolean }
       <EmptyState
         icon={hasMatches ? Globe : SearchX}
         title={hasMatches ? 'Looking for more?' : 'Not in your library'}
-        action={<Button onClick={() => navigate({ view: 'web' })}>Open Web Player</Button>}
+        action={<Button onClick={() => navigate({ view: 'web' })}>Open Apple Music</Button>}
       >
-        {hasMatches ? '' : `None of your own songs match “${term}”. `}Apple Music has its own search in the web player.
+        {hasMatches ? '' : `None of your own songs match “${term}”. `}Apple Music has a search of its own.
       </EmptyState>
     </Centered>
   );

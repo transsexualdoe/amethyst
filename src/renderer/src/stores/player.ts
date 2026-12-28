@@ -1,7 +1,7 @@
 import { create } from 'zustand';
+import { ListenTracker } from '@shared/listen-tracker';
 import type { PlaybackSnapshot } from '@shared/presence';
 import { playCountKey, type Track } from '@shared/track';
-import { ListenTracker } from '@/lib/listen-tracker';
 import { readPref, writePref } from '@/lib/prefs';
 import { PresencePublisher } from '@/lib/presence-publisher';
 import type { Station } from '@/musickit/collections';
@@ -41,6 +41,7 @@ interface PlayerOptions {
   playCounts: Record<string, number>;
   publish: (snapshot: PlaybackSnapshot | null) => void;
   countPlay: (key: string) => Promise<number>;
+  countSkip: (key: string) => void;
   report: (error: MusicError, track: Track | null) => void;
 }
 
@@ -48,7 +49,7 @@ const PREF = 'player';
 const TICK_MS = 1_000;
 const NEXT_REPEAT: Record<RepeatMode, RepeatMode> = { off: 'all', all: 'one', one: 'off' };
 
-export function createPlayerStore({ player, playCounts, publish, countPlay, report }: PlayerOptions) {
+export function createPlayerStore({ player, playCounts, publish, countPlay, countSkip, report }: PlayerOptions) {
   const saved = readPref(PREF, { volume: 0.8, muted: false, shuffle: false, repeat: 'off' as RepeatMode });
   player.setVolume(saved.volume);
   player.setMuted(saved.muted);
@@ -91,6 +92,7 @@ export function createPlayerStore({ player, playCounts, publish, countPlay, repo
 
   const presence = new PresencePublisher(publish);
   const listening = new ListenTracker();
+  let heard: Track | null = null;
 
   const follow = () => {
     const { snapshot } = player;
@@ -101,7 +103,11 @@ export function createPlayerStore({ player, playCounts, publish, countPlay, repo
     const { current, durationMs, status } = snapshot;
     if (!current) return;
     const isPlaying = status === 'playing';
-    if (!listening.sample({ key: current.key, seconds, durationMs, isPlaying, now })) return;
+    const before = heard;
+    heard = current.track;
+    const event = listening.sample({ key: current.key, seconds, durationMs, isPlaying, now });
+    if (event === 'skipped' && before) countSkip(playCountKey(before));
+    if (event !== 'played') return;
     const key = playCountKey(current.track);
     countPlay(key)
       .then((total) => store.setState((state) => ({ playCounts: { ...state.playCounts, [key]: total } })))

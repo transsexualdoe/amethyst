@@ -56,3 +56,13 @@ export function isSameTrack(a: Track, b: Track): boolean {
 export function playCountKey(track: Pick<Track, 'id' | 'catalogId'>): string {
   return track.catalogId ?? track.id;
 }
+
+/** Whoever the song is filed under in the library. */
+export function artistOf(track: Pick<Track, 'albumArtist' | 'artist'>): string {
+  return track.albumArtist || track.artist || 'Unknown';
+}
+
+/** Lower case and without accents, so “deja vu” finds “Déjà Vu”. */
+export function plain(text: string): string {
+  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+}

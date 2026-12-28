@@ -14,6 +14,7 @@ export interface FilesState {
 
   /** Asks for a folder, and says whether one was chosen. */
   addFolder(): Promise<boolean>;
+  addDefaultFolder(): Promise<boolean>;
   /** Forgets a folder. The files in it stay as they are. */
   removeFolder(path: string): Promise<void>;
   /** Looks for new, changed and deleted songs. */
@@ -29,6 +30,7 @@ interface FilesOptions {
   bridge: Pick<
     AmethystBridge,
     | 'chooseMusicFolder'
+    | 'addDefaultMusicFolder'
     | 'removeMusicFolder'
     | 'rescanMusic'
     | 'lookUpDetails'
@@ -46,6 +48,7 @@ export function createFilesStore({ initial, bridge, onTracks }: FilesOptions) {
     lookingUp: initial.lookingUp,
     library: initial.library,
     addFolder: () => bridge.chooseMusicFolder(),
+    addDefaultFolder: () => bridge.addDefaultMusicFolder(),
     removeFolder: (path) => bridge.removeMusicFolder(path),
     rescan: () => bridge.rescanMusic(),
     lookUp: (id, lookup) => bridge.lookUpDetails(id, lookup),

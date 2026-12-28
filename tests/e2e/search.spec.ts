@@ -39,7 +39,7 @@ test('finds songs in the library by a single character', async ({ launch }) => {
   await app.electron.evaluate(({ dialog }, path) => {
     dialog.showOpenDialog = (async () => ({ canceled: false, filePaths: [path] })) as never;
   }, folder);
-  await app.button('Add a Folder…').click();
+  await app.button('Choose another folder…').click();
   await expect(app.row('Songs', 'First Light')).toBeVisible();
   await page.getByRole('searchbox', { name: 'Search' }).fill('愛');
   await expect(app.row('In Your Library', '愛')).toBeVisible();

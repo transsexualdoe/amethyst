@@ -19,7 +19,7 @@ test('signs in through Apple’s window, stays signed in, and signs out', async 
 
   await app.restart();
   await expect(app.button('Apple Music Signed in')).toBeVisible();
-  await app.button('Settings').click();
+  await app.openAdvancedSettings();
   await app.button('Sign Out').click();
   await app.page.keyboard.press('Escape');
   await expect(app.button('Sign In Playing previews only')).toBeVisible();
@@ -57,7 +57,7 @@ test('replaces and removes the developer token', async ({ launch }) => {
   const app = await launch();
   const { page, apple } = app;
   const newer = developerToken({ days: 120 });
-  await app.button('Settings').click();
+  await app.openAdvancedSettings();
   await app.button('Replace…').click();
   await page.getByLabel('Apple developer token').fill(newer);
   apple.requests.length = 0;
@@ -65,7 +65,7 @@ test('replaces and removes the developer token', async ({ launch }) => {
   await expect.poll(() => apple.requests.some(({ developerToken: sent }) => sent === `Bearer ${newer}`)).toBe(true);
 
   await expect(page.getByRole('heading', { name: 'Listen Now' })).toBeVisible();
-  await app.button('Settings').click();
+  await app.openAdvancedSettings();
   await app.button('Remove').click();
   await expect(page.getByRole('heading', { name: 'Where is your music?' })).toBeVisible();
 });
@@ -73,10 +73,17 @@ test('replaces and removes the developer token', async ({ launch }) => {
 test('returns to the setup when Apple refuses the token', async ({ launch }) => {
   const app = await launch({ isSetUp: false });
   app.apple.rejectsDeveloperToken = true;
-  await app.button('Connect with it').click();
+  await app.openAdvancedSettings();
   await app.page.getByLabel('Apple developer token').fill(developerToken());
-  await app.button('Connect').click();
-  await expect(app.page.getByText('Apple did not accept the developer token.', { exact: false })).toBeVisible();
+  await app.button('Save and Connect').click();
+  const problem = app.page.getByRole('dialog', { name: 'Settings' }).getByRole('alert');
+  await expect(problem).toContainText('Apple did not accept the developer token.');
   app.apple.rejectsDeveloperToken = false;
-  await app.setUp();
+  await app.button('Replace…').click();
+  await app.page.getByLabel('Apple developer token').fill(developerToken({ days: 120 }));
+  await app.button('Save and Connect').click();
+  await expect(problem).toBeHidden();
+  await app.page.keyboard.press('Escape');
+  await app.open('Listen Now');
+  await expect(app.page.getByRole('heading', { name: 'Listen Now' })).toBeVisible();
 });

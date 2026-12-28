@@ -1,6 +1,9 @@
+import type { CurrentLyrics } from './current-lyrics';
 import type { FilesReport, LibraryChoice, Lookup } from './files';
 import type { HapticsReport, Tempo } from './haptics';
+import type { HeardOnPhone, ListeningHistory } from './listening';
 import type { LocalPlaylist } from './local-playlists';
+import type { PhoneReport } from './phone';
 import type { ImportResult, PluginSource, PluginsReport } from './plugins';
 import type { PlaybackSnapshot, PresenceStatus } from './presence';
 import type { PublicSettings, SettingsPatch } from './settings';
@@ -12,10 +15,16 @@ export const CHANNELS = {
   updateSettings: 'settings:update',
   saveDeveloperToken: 'settings:save-developer-token',
   publishPlayback: 'presence:publish',
+  publishLyrics: 'lyrics:publish',
   reconnectPresence: 'presence:reconnect',
   presenceStatus: 'presence:status',
+  phoneStatus: 'phone:status',
+  removePhone: 'phone:remove',
+  newPhoneCode: 'phone:new-code',
   savePlaylists: 'playlists:save',
   countPlay: 'plays:count',
+  countSkip: 'plays:count-skip',
+  heardOnPhone: 'plays:heard-on-phone',
   driveHaptics: 'haptics:drive',
   stopHaptics: 'haptics:stop',
   resumeHaptics: 'haptics:resume',
@@ -24,6 +33,7 @@ export const CHANNELS = {
   hapticsStatus: 'haptics:status',
   saveTempo: 'haptics:save-tempo',
   chooseMusicFolder: 'files:choose-folder',
+  addDefaultMusicFolder: 'files:add-default-folder',
   removeMusicFolder: 'files:remove-folder',
   rescanMusic: 'files:rescan',
   lookUpDetails: 'files:look-up-details',
@@ -57,9 +67,14 @@ export interface Bootstrap {
   /** MusicKit runs in the page, so the page has to hold the token. */
   developerToken: string | null;
   presence: PresenceStatus;
+  /** Without Discord there is no point in asking about it. */
+  isDiscordRunning: boolean;
+  phone: PhoneReport;
   drm: DrmStatus;
   playlists: LocalPlaylist[];
   playCounts: Record<string, number>;
+  /** When songs were played and how often they were skipped. */
+  listening: ListeningHistory;
   haptics: HapticsReport;
   tempos: Record<string, Tempo>;
   files: FilesReport;
@@ -82,11 +97,20 @@ export interface AmethystBridge {
   saveDeveloperToken(token: string | null): Promise<TokenResult>;
   /** Sends what is playing to Discord; `null` when nothing is. */
   publishPlayback(snapshot: PlaybackSnapshot | null): void;
+  /** Saves the lyrics of the current song for other programs on this PC; `null` when there are none. */
+  publishLyrics(lyrics: CurrentLyrics | null): void;
   reconnectPresence(): Promise<void>;
   onPresenceStatus(listener: (status: PresenceStatus) => void): Unsubscribe;
+  onPhoneStatus(listener: (report: PhoneReport) => void): Unsubscribe;
+  removePhone(id: string): Promise<void>;
+  newPhoneCode(): Promise<void>;
   savePlaylists(playlists: LocalPlaylist[]): Promise<void>;
   /** Adds one play and returns the new total. */
   countPlay(key: string): Promise<number>;
+  /** Remembers that the listener moved on within the first seconds. */
+  countSkip(key: string): Promise<void>;
+  /** Songs that a phone played or skipped. They are already counted. */
+  onHeardOnPhone(listener: (heard: HeardOnPhone) => void): Unsubscribe;
   /**
    * Sets how strongly the devices run, from 0 to 1 and before the user's limit.
    * They stop unless this is repeated several times a second, or with `null`.
@@ -102,6 +126,8 @@ export interface AmethystBridge {
   saveTempo(key: string, tempo: Tempo | null): Promise<void>;
   /** Asks the listener for a folder with music, and says whether one was chosen. */
   chooseMusicFolder(): Promise<boolean>;
+  /** Adds the Music folder of Windows, and says whether there is one. */
+  addDefaultMusicFolder(): Promise<boolean>;
   /** Forgets a folder. The files in it are not touched. */
   removeMusicFolder(path: string): Promise<void>;
   rescanMusic(): Promise<void>;

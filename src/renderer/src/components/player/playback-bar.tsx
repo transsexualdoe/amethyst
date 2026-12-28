@@ -1,4 +1,4 @@
-import { Ellipsis, Expand, ListMusic, Quote, Vibrate } from 'lucide-react';
+import { Ellipsis, Expand, ListMusic, type LucideIcon, Quote, Vibrate } from 'lucide-react';
 import type { MouseEvent } from 'react';
 import { trackMenu } from '@/app/menus';
 import { useActions, useApp, usePlayer, useSettings, useUi } from '@/app/stores';
@@ -16,21 +16,18 @@ export function PlaybackBar() {
 
   return (
     <header
-      className="drag-window glass z-20 flex h-(--bar-height) shrink-0 items-center gap-5 border-b border-line pl-5 max-[1100px]:gap-3 max-[1100px]:pl-3"
+      className="drag-window glass z-20 flex h-(--bar-height) shrink-0 items-center gap-5 border-b border-line pl-5 max-[1100px]:gap-2 max-[1100px]:pl-3"
       style={{ paddingRight: 'calc(var(--window-buttons) + 14px)' }}
     >
       <Transport />
       <NowPlayingDisplay />
       <div className="flex items-center gap-1">
         <VolumeControl className="w-16 xl:w-24" />
-        <IconButton
-          icon={Quote}
-          label="Lyrics"
-          isOn={drawer === 'lyrics'}
-          onClick={() => toggleDrawer('lyrics')}
-          className="ml-1.5"
-        />
-        <IconButton icon={ListMusic} label="Up Next" isOn={drawer === 'queue'} onClick={() => toggleDrawer('queue')} />
+        {/* One above the other, which leaves the display its room. */}
+        <div className="flex flex-col">
+          <NamedButton icon={Quote} label="Lyrics" isOn={drawer === 'lyrics'} onClick={() => toggleDrawer('lyrics')} />
+          <NamedButton icon={ListMusic} label="Up Next" isOn={drawer === 'queue'} onClick={() => toggleDrawer('queue')} />
+        </div>
         {hasHaptics && (
           <IconButton
             icon={Vibrate}
@@ -41,6 +38,30 @@ export function PlaybackBar() {
         )}
       </div>
     </header>
+  );
+}
+
+interface NamedButtonProps {
+  icon: LucideIcon;
+  label: string;
+  isOn: boolean;
+  onClick: () => void;
+}
+
+/** A switch for a panel, with its name beside the symbol. */
+function NamedButton({ icon: Icon, label, isOn, onClick }: NamedButtonProps) {
+  return (
+    <button
+      type="button"
+      aria-pressed={isOn}
+      onClick={onClick}
+      className={`no-drag flex h-6 shrink-0 items-center gap-1.5 rounded-md px-1.5 text-xs whitespace-nowrap transition active:scale-95 ${
+        isOn ? 'text-accent hover:bg-accent/15' : 'text-dim hover:bg-fill-strong hover:text-ink'
+      }`}
+    >
+      <Icon size={16} aria-hidden />
+      {label}
+    </button>
   );
 }
 

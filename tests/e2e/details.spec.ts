@@ -26,7 +26,7 @@ async function addMusic(app: RunningApp): Promise<void> {
   await app.electron.evaluate(({ dialog }, path) => {
     dialog.showOpenDialog = (async () => ({ canceled: false, filePaths: [path] })) as never;
   }, folder);
-  await app.button('Add a Folder…').click();
+  await app.button('Choose another folder…').click();
 }
 
 test('finds the artist and other details of a file, and keeps them', async ({ launch }) => {

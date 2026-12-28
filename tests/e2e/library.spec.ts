@@ -117,3 +117,21 @@ test('stays quick with ten thousand songs', async ({ launch }) => {
   await expect(songs.locator('[aria-rowindex="10001"]')).toHaveAttribute('aria-selected', 'true');
   expect(await songs.locator('[data-row]').count()).toBeLessThan(60);
 });
+
+test('shuffles all songs, or only those that the filter shows', async ({ launch }) => {
+  const app = await launch({ isSignedIn: true, world: createWorld({ hasLibraryPreviews: true }) });
+  const { page } = app;
+  await app.open('Songs');
+  await app.button('Shuffle All').click();
+  await expect(app.button('Shuffle').first()).toHaveAttribute('aria-pressed', 'true');
+  await expect(app.button('Pause').first()).toBeVisible();
+  await app.button('Up Next').click();
+  await expect(page.getByText('79 songs coming up')).toBeVisible();
+
+  await page.getByRole('searchbox', { name: 'Filter songs' }).fill('umbrella');
+  await expect(page.getByText(/^1 song,/)).toBeVisible();
+  await app.button('Shuffle All').click();
+  await expect(app.display).toContainText('The Umbrella Waltz');
+  await page.getByRole('searchbox', { name: 'Filter songs' }).fill('no such song');
+  await expect(app.button('Shuffle All')).toBeDisabled();
+});

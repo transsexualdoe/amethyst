@@ -15,8 +15,13 @@ test('everything stays usable in the smallest window', async ({ launch }) => {
   expect(position.width, 'the position can be dragged').toBeGreaterThan(80);
   const title = app.display.getByRole('button', { name: 'Violet Hour' });
   expect(await title.evaluate((element) => element.scrollWidth - element.clientWidth), 'the title fits').toBeLessThanOrEqual(0);
+  // The page is zoomed, so its own pixels are what boxes are measured in.
+  const inside = await page.evaluate<{ width: number; height: number; zoom: number }>(
+    `({ width: innerWidth, height: innerHeight, zoom: ${SMALLEST.width} / innerWidth })`,
+  );
   const upNext = (await app.button('Up Next').boundingBox())!;
-  expect(upNext.x + upNext.width, 'the window buttons cover nothing').toBeLessThanOrEqual(SMALLEST.width - 138);
+  expect(upNext.x + upNext.width, 'the window buttons cover nothing').toBeLessThanOrEqual(inside.width - 138 / inside.zoom);
+  expect(await page.evaluate('document.documentElement.scrollWidth - innerWidth'), 'nothing sticks out').toBeLessThanOrEqual(0);
 
   await app.open('Songs');
   const heading = page.getByRole('heading', { name: 'Songs', level: 1 });
@@ -29,6 +34,6 @@ test('everything stays usable in the smallest window', async ({ launch }) => {
   await page.waitForTimeout(400);
   for (const control of [player.getByRole('button', { name: 'Next' }), player.getByRole('slider', { name: 'Volume' })]) {
     const box = (await control.boundingBox())!;
-    expect(box.y + box.height).toBeLessThanOrEqual(SMALLEST.height);
+    expect(box.y + box.height).toBeLessThanOrEqual(inside.height);
   }
 });

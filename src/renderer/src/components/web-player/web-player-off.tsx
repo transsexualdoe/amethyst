@@ -12,9 +12,9 @@ export function WebPlayerOff() {
     <Centered>
       <EmptyState
         icon={Globe}
-        title="The web player is off"
+        title="Apple Music is turned off"
         action={
-          <Button onClick={() => void update({ webPlayer: { enabled: true } }).catch(report)}>Turn On Web Player</Button>
+          <Button onClick={() => void update({ webPlayer: { enabled: true } }).catch(report)}>Turn On Apple Music</Button>
         }
       >
         You can also turn it on and off in Settings.

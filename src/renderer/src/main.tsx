@@ -23,7 +23,7 @@ if (boot.plugins.blamed) {
   app.ui.getState().toast({
     text: `“${boot.plugins.blamed}” kept Amethyst from starting last time, so it was switched off.`,
     tone: 'problem',
-    action: { label: 'Settings', run: () => app.ui.getState().openDialog({ type: 'settings' }) },
+    action: { label: 'Settings', run: () => app.ui.getState().openDialog({ type: 'settings', isAdvanced: true }) },
   });
 }
 // Last, so that the app is there even if a plugin breaks something.

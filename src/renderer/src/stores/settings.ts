@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { AmethystBridge, Bootstrap, DrmStatus } from '@shared/bridge';
 import type { PresenceStatus } from '@shared/presence';
+import type { PhoneReport } from '@shared/phone';
 import type { PublicSettings, SettingsPatch } from '@shared/settings';
 
 export interface SettingsState {
@@ -11,7 +12,12 @@ export interface SettingsState {
   developerToken: string | null;
   /** The live state of the connection to Discord. */
   presence: PresenceStatus;
+  phone: PhoneReport;
+  removePhone(id: string): Promise<void>;
+  newPhoneCode(): Promise<void>;
   drm: DrmStatus;
+  /** As it was at the start. */
+  isDiscordRunning: boolean;
 
   update(patch: SettingsPatch): Promise<void>;
   /** Saves a developer token, or forgets the saved one with `null`, and connects with the result. */
@@ -32,7 +38,11 @@ export function createSettingsStore({ boot, bridge, onTokenChanged }: SettingsOp
     settings: boot.settings,
     developerToken: boot.developerToken,
     presence: boot.presence,
+    phone: boot.phone,
+    removePhone: (id) => bridge.removePhone(id),
+    newPhoneCode: () => bridge.newPhoneCode(),
     drm: boot.drm,
+    isDiscordRunning: boot.isDiscordRunning,
 
     update: async (patch) => set({ settings: await bridge.updateSettings(patch) }),
     async saveToken(token) {
@@ -43,5 +53,6 @@ export function createSettingsStore({ boot, bridge, onTokenChanged }: SettingsOp
     reconnectDiscord: () => bridge.reconnectPresence(),
   }));
   bridge.onPresenceStatus((presence) => store.setState({ presence }));
+  bridge.onPhoneStatus((phone) => store.setState({ phone }));
   return store;
 }

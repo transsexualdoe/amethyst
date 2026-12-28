@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { _electron, type ElectronApplication, expect, type Locator, type Page, test as base } from '@playwright/test';
-import { FakeDiscord } from '../../support/fake-discord';
+import { FakeDiscord, privateSocketPath } from '../../support/fake-discord';
 import { type AppleOptions, FakeApple } from './apple';
 
 const PROJECT = join(import.meta.dirname, '../../..');
@@ -27,6 +27,8 @@ export function developerToken({ days = 150 }: { days?: number } = {}): string {
 }
 
 export interface LaunchOptions extends AppleOptions {
+  /** Whether Discord is open on the PC. */
+  hasDiscord?: boolean;
   /** Starts with a developer token already saved. */
   isSetUp?: boolean;
   /** Starts as on a new PC, where the question about Discord is still open. Otherwise the answer was yes. */
@@ -82,6 +84,8 @@ export class RunningApp {
         APPLE_DEVELOPER_TOKEN: '',
         DISCORD_CLIENT_ID: '',
         DISCORD_IPC_PATH: this.discordPath,
+        AMETHYST_PHONE_HOST: '127.0.0.1',
+        AMETHYST_PHONE_PORT: '0',
       },
     });
     this.#app.context().setDefaultTimeout(PATIENCE);
@@ -123,13 +127,24 @@ export class RunningApp {
   }
 
   async setUp(): Promise<void> {
-    const connect = this.button('Connect with it');
-    const field = this.page.getByLabel('Apple developer token');
-    await expect(connect.or(field)).toBeVisible();
-    if (await connect.isVisible()) await connect.click();
+    await this.openAdvancedSettings();
     await this.page.getByLabel('Apple developer token').fill(developerToken());
-    await this.button('Connect').click();
+    await this.button('Save and Connect').click();
+    await expect(this.sidebar.getByRole('button', { name: 'Listen Now' })).toBeVisible();
+    await this.page.keyboard.press('Escape');
+    await this.open('Listen Now');
     await expect(this.page.getByRole('heading', { name: 'Listen Now' })).toBeVisible();
+  }
+
+  /** Opens Settings with the technical part unfolded. */
+  async openAdvancedSettings(): Promise<void> {
+    await this.button('Settings').click();
+    await this.button('Advanced').click();
+  }
+
+  /** The sidebar button of Apple's own page, which a developer token renames. */
+  get webPlayerButton(): Locator {
+    return this.sidebar.getByRole('button', { name: /^(Apple Music|Web Player)$/ });
   }
 
   /** Runs code in the stand-in for Apple's web player, which Playwright cannot reach itself. */
@@ -147,7 +162,7 @@ export class RunningApp {
   }
 
   async openWebPlayer(): Promise<void> {
-    await this.open('Web Player');
+    await this.webPlayerButton.click();
     await expect
       .poll(() => this.inWebPlayer('document.querySelector("h1")?.textContent').catch(() => null))
       .toBe('Stand-in for Apple Music');
@@ -201,7 +216,21 @@ export class RunningApp {
     // Not simply the first window: Apple's sign-in window takes a moment to close.
     const window = await this.electron.browserWindow(this.page);
     await window.evaluate((it, size) => it.setContentSize(size.width, size.height), { width, height });
-    await expect.poll(() => this.page.evaluate('[innerWidth, innerHeight]')).toEqual([width, height]);
+    // Larger text makes the page's own pixels fewer than the window's.
+    await expect
+      .poll(() =>
+        window.evaluate((it) => {
+          const [wide, high] = it.getContentSize();
+          return [wide, high];
+        }),
+      )
+      .toEqual([width, height]);
+    await expect
+      .poll(async () => {
+        const zoom = await window.evaluate((it) => it.webContents.getZoomFactor());
+        return Math.abs((await this.page.evaluate<number>('innerWidth')) * zoom - width);
+      })
+      .toBeLessThan(2);
   }
 
   async openLibraryAlbum(title: string): Promise<void> {
@@ -253,7 +282,7 @@ export const test = base.extend<Fixtures>({
     const running: RunningApp[] = [];
     await use(async (options = {}) => {
       const profile = await mkdtemp(join(tmpdir(), 'amethyst-e2e-'));
-      const app = new RunningApp(profile, discord.path, options);
+      const app = new RunningApp(profile, options.hasDiscord === false ? privateSocketPath() : discord.path, options);
       running.push(app);
       if (!options.isNew) await writeFile(join(profile, 'settings.json'), JSON.stringify(SETTINGS));
       await app.start();
@@ -263,7 +292,8 @@ export const test = base.extend<Fixtures>({
     });
     for (const app of running) {
       if (testInfo.status !== testInfo.expectedStatus) {
-        const screenshot = await app.page.screenshot().catch(() => null);
+        // A timeout during startup can leave no page. Still close the temporary app.
+        const screenshot = await app.page?.screenshot().catch(() => null);
         if (screenshot) await testInfo.attach('window', { body: screenshot, contentType: 'image/png' });
       }
       await app.stop();

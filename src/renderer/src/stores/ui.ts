@@ -9,6 +9,9 @@ export type Route =
   | { view: 'browse'; genreId?: string }
   | { view: 'radio' }
   | { view: 'search' }
+  /** Playlists made from what the listener plays. */
+  | { view: 'mixes' }
+  | { view: 'mix'; id: string }
   | { view: 'recently-added' }
   | { view: 'artists'; name?: string }
   | { view: 'albums' }
@@ -20,7 +23,7 @@ export type Route =
   | { view: 'plugin'; id: string };
 
 export type Dialog =
-  | { type: 'settings' }
+  | { type: 'settings'; isAdvanced?: boolean }
   | { type: 'commands' }
   | { type: 'new-playlist'; tracks: readonly Track[] }
   | { type: 'rename-playlist'; id: string; name: string }

@@ -35,7 +35,9 @@ describe('SettingsStore', () => {
       lyrics: { useLrclib: false },
       haptics: DEFAULT_HAPTICS,
       webPlayer: { enabled: true },
+      phone: { enabled: false },
       files: { lookUp: true },
+      appearance: { textSize: 'large' },
     });
     expect(store.public.haptics.enabled).toBe(false);
     expect(store.developerToken).toBeNull();
@@ -50,6 +52,32 @@ describe('SettingsStore', () => {
 
     await writeFile(join(dir, 'settings.json'), JSON.stringify({ ...old, haptics: { maxIntensity: 0.2 } }));
     expect((await open({ dir })).store.public.haptics).toEqual({ ...DEFAULT_HAPTICS, maxIntensity: 0.2 });
+  });
+
+  test('gives files from older versions large text, and remembers another choice', async () => {
+    const dir = await tempDir();
+    const old = { discord: { enabled: false }, lyrics: { useLrclib: true } };
+    await writeFile(join(dir, 'settings.json'), JSON.stringify(old));
+    const { store } = await open({ dir });
+    expect(store.public.appearance).toEqual({ textSize: 'large' });
+
+    await store.update({ appearance: { textSize: 'larger' } });
+    await store.settled();
+    expect((await open({ dir })).store.public.appearance).toEqual({ textSize: 'larger' });
+  });
+
+  test('leaves phone access off on upgrade and remembers the choice across restarts', async () => {
+    const dir = await tempDir();
+    const old = { discord: { enabled: false }, lyrics: { useLrclib: true } };
+    await writeFile(join(dir, 'settings.json'), JSON.stringify(old));
+    const { store } = await open({ dir });
+    expect(store.public.phone.enabled).toBe(false);
+    await store.update({ phone: { enabled: true } });
+    await store.update({ files: { lookUp: false } });
+    const reopened = (await open({ dir })).store;
+    expect(reopened.public.phone.enabled).toBe(true);
+    await reopened.update({ phone: { enabled: false } });
+    expect((await open({ dir })).store.public.phone.enabled).toBe(false);
   });
 
   test('remembers whether the web player and looking up details are on', async () => {

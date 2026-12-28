@@ -31,7 +31,7 @@ export class MusicError extends Error {
 }
 
 const MESSAGES: Record<MusicErrorCode, string> = {
-  'not-connected': 'This song is from Apple Music. Play it in the web player, or add a developer token in Settings.',
+  'not-connected': 'This song is from Apple Music. Play it under Apple Music, or add a developer token in Settings.',
   'token-rejected': 'Apple did not accept the developer token. Check it in Settings, or make a new one.',
   'sign-in-required': 'Sign in with an Apple Music subscription to play this.',
   'sign-in-expired': 'Apple Music needs you to sign in again.',

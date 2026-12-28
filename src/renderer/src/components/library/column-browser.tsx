@@ -16,7 +16,7 @@ export function ColumnBrowser({ tracks, selection, onSelect }: ColumnBrowserProp
   const choose = (change: Partial<ColumnSelection>) => onSelect(narrowSelection(tracks, { ...selection, ...change }));
 
   return (
-    <div className="grid h-52 shrink-0 grid-cols-3 grid-rows-1 border-t border-line bg-black/20">
+    <div className="grid h-52 shrink-0 [@media(max-height:620px)]:h-32 grid-cols-3 grid-rows-1 border-t border-line bg-black/20">
       <Column noun="Genre" values={columns.genres} chosen={selection.genre} onChoose={(genre) => choose({ genre })} />
       <Column noun="Artist" values={columns.artists} chosen={selection.artist} onChoose={(artist) => choose({ artist })} />
       <Column noun="Album" values={columns.albums} chosen={selection.album} onChoose={(album) => choose({ album })} />

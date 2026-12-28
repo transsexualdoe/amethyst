@@ -18,8 +18,8 @@ export function Setup() {
           <Gem className="mx-auto size-16 drop-shadow-[0_8px_30px_rgb(168_85_247/0.55)]" />
           <h1 className="mt-5 text-center text-2xl font-bold tracking-tight">Connect Amethyst to Apple Music</h1>
           <p className="mx-auto mt-2 max-w-sm text-center text-dim">
-            This needs a paid Apple Developer membership. Without one, use the web player instead. A token lasts for up to six
-            months.
+            This needs a paid Apple Developer membership. Without one, use Apple Music in the sidebar instead. A token lasts
+            for up to six months.
           </p>
 
           {problem && (

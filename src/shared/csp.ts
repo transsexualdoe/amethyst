@@ -1,6 +1,23 @@
 import { FILES_SCHEME } from './files';
 import { PLUGINS_SCHEME } from './plugins';
 
+/** The Cover Art Archive redirects pictures to servers of archive.org. */
+export const COVER_SITES = [
+  'https://*.mzstatic.com', 'https://*.apple.com', 'https://*.sndcdn.com',
+  'https://coverartarchive.org', 'https://archive.org', 'https://*.archive.org',
+];
+
+export function phonePolicy(): string {
+  return [
+    "default-src 'self'",
+    `img-src 'self' ${COVER_SITES.join(' ')}`,
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'none'",
+    "frame-ancestors 'none'",
+  ].join('; ');
+}
+
 /**
  * Content Security Policy for the app's own page.
  *
@@ -12,15 +29,13 @@ import { PLUGINS_SCHEME } from './plugins';
 export function contentSecurityPolicy(options: { dev: boolean }): string {
   const files = `${FILES_SCHEME}:`;
   const plugins = `${PLUGINS_SCHEME}:`;
-  /** Where covers found online are. The Cover Art Archive passes on to servers of archive.org. */
-  const covers = ['https://*.sndcdn.com', 'https://coverartarchive.org', 'https://archive.org', 'https://*.archive.org'];
   const directives: Record<string, string[]> = {
     'default-src': ["'self'"],
     'script-src': ["'self'", plugins, 'https://js-cdn.music.apple.com'],
     'style-src': ["'self'", plugins, "'unsafe-inline'"],
-    'img-src': ["'self'", files, plugins, 'data:', 'blob:', 'https://*.mzstatic.com', 'https://*.apple.com', ...covers],
+    'img-src': ["'self'", files, plugins, 'data:', 'blob:', ...COVER_SITES],
     'media-src': ["'self'", files, plugins, 'blob:', 'https://*.apple.com', 'https://*.mzstatic.com'],
-    'connect-src': ["'self'", files, plugins, 'https://*.apple.com', 'https://*.mzstatic.com', 'https://lrclib.net', ...covers],
+    'connect-src': ["'self'", files, plugins, 'https://lrclib.net', ...COVER_SITES],
     'worker-src': ["'self'", 'blob:'],
     'font-src': ["'self'", plugins],
     'frame-src': ['https://*.apple.com'],

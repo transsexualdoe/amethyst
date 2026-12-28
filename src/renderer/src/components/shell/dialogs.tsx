@@ -12,6 +12,7 @@ import { SettingsDialog } from '@/components/settings/settings-dialog';
 export function Dialogs() {
   const dialog = useUi((state) => state.dialog);
   const isDiscordDecided = useSettings((state) => state.settings.discord.isDecided);
+  const isDiscordRunning = useSettings((state) => state.isDiscordRunning);
   switch (dialog?.type) {
     case 'settings':
       return <SettingsDialog />;
@@ -26,6 +27,6 @@ export function Dialogs() {
     case 'copy-playlist':
       return <CopyPlaylistDialog id={dialog.id} name={dialog.name} reason={dialog.reason} />;
     default:
-      return isDiscordDecided ? null : <DiscordQuestion />;
+      return isDiscordDecided || !isDiscordRunning ? null : <DiscordQuestion />;
   }
 }

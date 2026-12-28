@@ -26,7 +26,7 @@ export function trackMenu(app: App, tracks: readonly Track[], options: TrackMenu
     ? [{ type: 'action', label: 'Copy Link', run: () => void actions.copyLink(url) }]
     : [];
   if (only && actions.isInWebPlayer(only)) {
-    return [{ type: 'action', label: 'Show Web Player', run: () => app.ui.getState().navigate({ view: 'web' }) }, ...link];
+    return [{ type: 'action', label: 'Show Apple Music', run: () => app.ui.getState().navigate({ view: 'web' }) }, ...link];
   }
 
   return [

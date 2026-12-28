@@ -22,7 +22,7 @@ async function put(folder: string, id: string, code: string): Promise<void> {
 const plugins = (app: RunningApp) => app.page.getByRole('dialog', { name: 'Settings' }).getByRole('region', { name: 'Plugins' });
 
 async function allow(app: RunningApp): Promise<void> {
-  await app.button('Settings').click();
+  await app.openAdvancedSettings();
   await plugins(app).getByRole('switch', { name: 'Use plugins' }).click();
   await app.button('Use Plugins Anyway').click();
   await expect(app.button('Zip File…')).toBeVisible();
@@ -36,7 +36,7 @@ test('warns first, then imports the example plugin, which does what it says', as
   const files = await Promise.all(names.map(async (name) => [`journal-main/${name}`, strToU8(await readFile(join(EXAMPLE, name), 'utf8'))] as const));
   await writeFile(zip, zipSync(Object.fromEntries(files)));
 
-  await app.button('Settings').click();
+  await app.openAdvancedSettings();
   const allowed = plugins(app).getByRole('switch', { name: 'Use plugins' });
   await allowed.click();
   const warning = page.getByRole('dialog', { name: 'Plugins can break Amethyst' });
@@ -65,7 +65,7 @@ test('warns first, then imports the example plugin, which does what it says', as
   await putFile(join(folder, '1.mp3'), mp3({ title: 'First Light', artist: 'Juniper Static' }, 30));
   await putFile(join(folder, '2.mp3'), mp3({ title: 'Loose Song', artist: 'Juniper Static' }, 30));
   await choose(app, folder);
-  await app.button('Add a Folder…').click();
+  await app.button('Choose another folder…').click();
   await app.row('Songs', 'First Light').dblclick();
   await expect(app.display).toContainText('First Light');
   await app.choose(app.row('Songs', 'Loose Song'), 'Write in Journal');
@@ -86,7 +86,7 @@ test('warns first, then imports the example plugin, which does what it says', as
   await expect(app.page.getByRole('main').getByRole('listitem')).toHaveCount(2);
 
   // Switched off, nothing of it is left.
-  await app.button('Settings').click();
+  await app.openAdvancedSettings();
   await plugins(app).getByRole('switch', { name: 'Listening Journal' }).click();
   await expect(app.button('Options of Listening Journal')).toBeHidden();
   await expect(app.page.getByText('This page is from a plugin that is not running.')).toBeAttached();
@@ -115,7 +115,7 @@ test('runs the first plugin of the guide as it is printed there', async ({ launc
   await plugins(app).getByRole('switch', { name: 'Hello' }).click();
   await app.page.keyboard.press('Escape');
   await choose(app, join(app.profile, 'My Music'));
-  await app.button('Add a Folder…').click();
+  await app.button('Choose another folder…').click();
   await app.row('Songs', 'First Light').dblclick();
   await expect(app.page.getByText('Now playing: First Light')).toBeVisible();
 });
@@ -161,7 +161,7 @@ test('starts again after a plugin that hangs it, and without any plugin in safe 
 
   await app.stop();
   await app.start(['--safe-mode']);
-  await app.button('Settings').click();
+  await app.openAdvancedSettings();
   await expect(plugins(app).getByText(/started in safe mode/)).toBeVisible();
   await expect(plugins(app).getByRole('switch', { name: 'The fine' })).toBeChecked();
   await expect(app.page.getByText('fine runs')).toBeHidden();

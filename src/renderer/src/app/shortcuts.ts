@@ -1,3 +1,4 @@
+import { TEXT_SIZES, type TextSize } from '@shared/settings';
 import { useEffect } from 'react';
 import { flushSync } from 'react-dom';
 import { matchesHotkey } from '@/plugins/hotkeys';
@@ -8,7 +9,7 @@ const VOLUME_STEP = 0.05;
 
 /** The keyboard shortcuts of iTunes for Windows, with a few from the web player. */
 export function useShortcuts(): void {
-  const { ui, player, haptics, plugins } = useApp();
+  const { ui, player, haptics, plugins, settings, report } = useApp();
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -24,6 +25,8 @@ export function useShortcuts(): void {
         const { volume } = player.getState();
         // Caps Lock makes these capital letters.
         const key = event.key.toLowerCase();
+        const size = textSizeFor(key, settings.getState().settings.appearance.textSize);
+        if (size) return run(() => void settings.getState().update({ appearance: { textSize: size } }).catch(report));
         if (key === 'f' || key === 'k') {
           return run(() => {
             // The full-screen player covers the search field, and gives the focus back when it closes.
@@ -73,7 +76,15 @@ export function useShortcuts(): void {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keydown', onPluginKeyDown);
     };
-  }, [ui, player, haptics, plugins]);
+  }, [ui, player, haptics, plugins, settings, report]);
+}
+
+/** The size that Ctrl with plus, minus or zero asks for. */
+function textSizeFor(key: string, now: TextSize): TextSize | undefined {
+  if (key === '0') return 'large';
+  const step = key === '+' || key === '=' ? 1 : key === '-' ? -1 : 0;
+  if (step === 0) return undefined;
+  return TEXT_SIZES[Math.min(Math.max(TEXT_SIZES.indexOf(now) + step, 0), TEXT_SIZES.length - 1)];
 }
 
 function focusSearch(): void {

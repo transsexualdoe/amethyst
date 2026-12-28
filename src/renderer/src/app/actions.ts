@@ -152,6 +152,16 @@ export function createActions(stores: Stores) {
         navigate({ view: 'songs' });
       }),
 
+    /** The same with the Music folder of Windows, which needs no dialog. */
+    addDefaultMusicFolder: () =>
+      attempt(async () => {
+        if (!(await files.getState().addDefaultFolder())) {
+          return toast({ text: 'There is no Music folder on this PC. Choose another folder.', tone: 'problem' });
+        }
+        ui.getState().closeDialog();
+        navigate({ view: 'songs' });
+      }),
+
     chooseItunesLibrary: () =>
       attempt(async () => {
         const choice = await files.getState().chooseLibrary();

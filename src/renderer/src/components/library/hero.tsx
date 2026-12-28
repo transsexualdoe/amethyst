@@ -17,10 +17,12 @@ interface HeroProps {
   tracks: readonly Track[];
   menu: () => MenuItem[];
   onAdd?: (() => void) | undefined;
+  /** One more button beside Shuffle. */
+  action?: ReactNode;
 }
 
 /** The top of an album or playlist page. */
-export function Hero({ artwork, title, byline, detail, notes, tracks, menu, onAdd }: HeroProps) {
+export function Hero({ artwork, title, byline, detail, notes, tracks, menu, onAdd, action }: HeroProps) {
   const playTracks = usePlayer((state) => state.playTracks);
   const openMenu = useUi((state) => state.openMenu);
   const isEmpty = tracks.length === 0;
@@ -62,6 +64,7 @@ export function Hero({ artwork, title, byline, detail, notes, tracks, menu, onAd
           <Button icon={Shuffle} disabled={isEmpty} onClick={() => void playTracks(tracks, { shuffle: true })} className="min-w-26">
             Shuffle
           </Button>
+          {action}
           {onAdd && <IconButton icon={Plus} label="Add to Library" size={18} onClick={onAdd} />}
           <IconButton icon={Ellipsis} label="More" size={18} aria-haspopup="menu" onClick={showMenu} />
         </div>

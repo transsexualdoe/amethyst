@@ -7,6 +7,7 @@ import { createPluginsStore } from '@/plugins/store';
 import { openCache } from '@/lib/cache';
 import { forgetAllPages } from '@/lib/page-cache';
 import { rememberPage, startPage } from '@/lib/start-page';
+import { LyricsSharer } from '@/lyrics/share';
 import { LyricsSource } from '@/lyrics/source';
 import { AppleMusicApi } from '@/musickit/api';
 import { Catalog } from '@/musickit/catalog';
@@ -19,6 +20,7 @@ import { Deck } from '@/player/deck';
 import { WebEngine } from '@/player/web-engine';
 import { createFilesStore } from '@/stores/files';
 import { createLibraryStore } from '@/stores/library';
+import { createListeningStore } from '@/stores/listening';
 import { createPlayerStore } from '@/stores/player';
 import { createPlaylistsStore } from '@/stores/playlists';
 import { createSessionStore } from '@/stores/session';
@@ -29,7 +31,7 @@ import { createViewPrefsStore } from '@/stores/view-prefs';
 export type Stores = ReturnType<typeof createStores>;
 
 const WEB_PLAYER_OFF =
-  'This song is from Apple Music. Turn on the web player, or add a developer token, in Settings.';
+  'This song is from Apple Music. In Settings, turn on Apple Music or add a developer token.';
 
 /** Creates every part of the app and connects them. Nothing else here is global. */
 export function createStores(boot: Bootstrap, bridge: AmethystBridge) {
@@ -69,13 +71,14 @@ export function createStores(boot: Bootstrap, bridge: AmethystBridge) {
     const text = track ? `“${track.title}” could not be played. ${message}` : message;
     const signIn = { label: 'Sign In', run: () => void session.getState().signIn().catch(report) };
     const openSettings = { label: 'Settings', run: () => ui.getState().openDialog({ type: 'settings' }) };
-    const openWebPlayer = { label: 'Web Player', run: () => ui.getState().navigate({ view: 'web' }) };
+    const openAdvanced = { label: 'Settings', run: () => ui.getState().openDialog({ type: 'settings', isAdvanced: true }) };
+    const openWebPlayer = { label: 'Apple Music', run: () => ui.getState().navigate({ view: 'web' }) };
     const actions: Partial<Record<MusicError['code'], { label: string; run: () => void }>> = {
       'sign-in-required': signIn,
       'sign-in-expired': signIn,
-      'token-rejected': openSettings,
+      'token-rejected': openAdvanced,
       'not-connected': isWebPlayerOff ? openSettings : openWebPlayer,
-      drm: openSettings,
+      drm: openAdvanced,
     };
     const action = actions[error.code];
     ui.getState().toast({ text, tone: 'problem', ...(action && { action }) });
@@ -148,16 +151,42 @@ export function createStores(boot: Bootstrap, bridge: AmethystBridge) {
     deck.leaveWeb();
   });
 
+  const listening = createListeningStore({ initial: boot.listening, playCounts: boot.playCounts });
+
   const player = createPlayerStore({
     player: deck,
     playCounts: boot.playCounts,
     publish: (snapshot) => bridge.publishPlayback(snapshot),
-    countPlay: (key) => bridge.countPlay(key),
+    countPlay: (key) => {
+      listening.getState().addPlay(key);
+      return bridge.countPlay(key);
+    },
+    countSkip: (key) => {
+      listening.getState().addSkip(key);
+      // Nothing is lost that is worth a message.
+      bridge.countSkip(key).catch(() => undefined);
+    },
     report: (error, track) => {
       const { isSignedIn, hasSubscription } = session.getState();
       report(isSignedIn && hasSubscription === false ? withoutSubscription(error) : error, track);
     },
   });
+
+  bridge.onHeardOnPhone(({ key, event, total }) => {
+    if (event === 'skipped') return listening.getState().addSkip(key);
+    listening.getState().addPlay(key);
+    player.setState(({ playCounts }) => ({ playCounts: { ...playCounts, [key]: total } }));
+  });
+
+  const lyrics = new LyricsSource({ api, storefront });
+  const sharer = new LyricsSharer({
+    find: (track, useLrclib, signal) => lyrics.find(track, useLrclib, signal),
+    publish: (current) => bridge.publishLyrics(current),
+  });
+  const shareLyrics = () =>
+    sharer.update(player.getState().current?.track, settings.getState().settings.lyrics.useLrclib);
+  player.subscribe(shareLyrics);
+  settings.subscribe(shareLyrics);
 
   const haptics = createHapticsStore({ boot, bridge, player, settings, toast: ui.getState().toast });
 
@@ -177,11 +206,12 @@ export function createStores(boot: Bootstrap, bridge: AmethystBridge) {
   return {
     bridge,
     catalog: new Catalog({ api, storefront }),
-    lyrics: new LyricsSource({ api, storefront }),
+    lyrics,
     report,
     ui,
     viewPrefs,
     library,
+    listening,
     files,
     session,
     playlists,

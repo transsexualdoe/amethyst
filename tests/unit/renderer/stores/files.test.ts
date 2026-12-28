@@ -12,6 +12,7 @@ test('puts found details into the list of songs', () => {
     initial: { folders: [], scan: null, lookingUp: 2, library: null, tracks: songs },
     bridge: {
       chooseMusicFolder: vi.fn(),
+      addDefaultMusicFolder: vi.fn(),
       removeMusicFolder: vi.fn(),
       rescanMusic: vi.fn(),
       lookUpDetails: vi.fn(),

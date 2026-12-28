@@ -55,7 +55,7 @@ test('plays Apple’s web player without a developer token, and controls it from
   const before = await clockOf(app);
   await expect.poll(() => clockOf(app)).toBeGreaterThan(before + 0.5);
   await app.button('Up Next').click();
-  await app.button('Show Web Player').click();
+  await app.button('Show Apple Music').click();
   await expect(page.getByRole('region', { name: 'Apple Music web player' })).toBeVisible();
   await expect(app.display).toContainText('Two');
 
@@ -114,7 +114,7 @@ test('goes away when it is turned off, and comes back', async ({ launch }) => {
   const { page } = app;
   const isPageOpen = () =>
     app.electron.evaluate(({ webContents }) => webContents.getAllWebContents().some((contents) => contents.getType() === 'webview'));
-  const webPlayer = app.page.getByRole('switch', { name: 'Web player' });
+  const webPlayer = app.page.getByRole('switch', { name: 'Show Apple Music' });
   await open(app);
   await app.pressInWebPlayer('one');
   await expect(app.button('Pause')).toBeVisible();
@@ -126,19 +126,19 @@ test('goes away when it is turned off, and comes back', async ({ launch }) => {
   await expect.poll(isPageOpen).toBe(false);
   await expect(app.display).toContainText('Nothing is playing');
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('heading', { name: 'The web player is off' })).toBeVisible();
-  await expect(app.sidebar.getByRole('button', { name: 'Web Player' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Apple Music is turned off' })).toBeVisible();
+  await expect(app.webPlayerButton).toHaveCount(0);
 
   await app.restart();
-  await expect(app.page.getByText('Apple’s web player is off')).toBeVisible();
+  await expect(app.page.getByText('Apple Music is turned off')).toBeVisible();
   await expect(app.button('Open Apple Music')).toHaveCount(0);
   await app.open('Songs');
-  await expect(app.button('Add a Folder…')).toBeVisible();
-  await expect(app.button('Open Web Player')).toHaveCount(0);
+  await expect(app.button('Choose another folder…')).toBeVisible();
+  await expect(app.button('Open Apple Music')).toHaveCount(0);
   await app.button('Back').click();
   expect(await isPageOpen()).toBe(false);
   await app.button('Settings').click();
-  await app.page.getByRole('switch', { name: 'Web player' }).click();
+  await app.page.getByRole('switch', { name: 'Show Apple Music' }).click();
   await app.page.keyboard.press('Escape');
   await open(app);
   await app.pressInWebPlayer('one');
@@ -205,7 +205,7 @@ const STOPS: Record<string, (app: RunningApp) => Promise<unknown>> = {
   'turning the web player off': async (app) => {
     await app.button('Settings').click();
     await app.page.waitForTimeout(AS_FAST_AS_A_PERSON);
-    await app.page.getByRole('switch', { name: 'Web player' }).click();
+    await app.page.getByRole('switch', { name: 'Show Apple Music' }).click();
   },
   'Apple’s page hanging': (app) => app.pressInWebPlayer('hang'),
   'leaving the player for another page of Apple’s': (app) =>
@@ -216,7 +216,7 @@ for (const [name, stop] of Object.entries(STOPS)) {
   test(`stops the devices: ${name}`, async ({ launch, intiface }) => {
     const app = await launch({ isSetUp: false });
     const { page } = app;
-    await app.button('Settings').click();
+    await app.openAdvancedSettings();
     const dialog = page.getByRole('dialog', { name: 'Settings' });
     await dialog.getByLabel('Intiface address').fill(intiface.url);
     await page.keyboard.press('Enter');

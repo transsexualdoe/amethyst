@@ -37,7 +37,7 @@ for (const [name, answer] of Object.entries<(app: RunningApp) => Promise<void>>(
     await answer(app);
     await expect(question()).toBeHidden();
     await app.restart();
-    await app.button('Settings').click();
+    await app.openAdvancedSettings();
     const toggle = app.page.getByRole('switch', { name: 'Show what I’m listening to' });
     await expect(toggle).not.toBeChecked();
     await expect(question()).toBeHidden();
@@ -56,7 +56,7 @@ test('asks before the built-in application ID is changed', async ({ launch, disc
   const warning = page.getByRole('dialog', { name: 'Change the application ID?' });
   const field = page.getByRole('textbox', { name: 'Application ID' });
   const status = settings.getByRole('region', { name: 'Discord' }).getByRole('status');
-  await app.button('Settings').click();
+  await app.openAdvancedSettings();
   await expect(status).toHaveText('Connected as listener');
   await expect(settings.getByText(BUILT_IN_DISCORD_ID)).toBeVisible();
   await expect(field).toBeHidden();
@@ -95,7 +95,7 @@ test('shows the song on Discord while it plays', async ({ launch, discord }) => 
   const app = await launch();
   const { page } = app;
   const status = page.getByRole('dialog').getByRole('region', { name: 'Discord' }).getByRole('status');
-  await app.button('Settings').click();
+  await app.openAdvancedSettings();
   await expect(status).toHaveText('Connected as listener');
   expect(discord.clientIds).toEqual([BUILT_IN_DISCORD_ID]);
   await page.keyboard.press('Escape');
@@ -123,7 +123,7 @@ test('shows the song on Discord while it plays', async ({ launch, discord }) => 
   await app.button('Next').click();
   await expect.poll(() => discord.current?.details, { timeout: 12_000 }).toBe('Violet Hour');
 
-  await app.button('Settings').click();
+  await app.openAdvancedSettings();
   await page.getByRole('switch', { name: 'Show what I’m listening to' }).click();
   await expect(status).toHaveText('Off');
   await expect.poll(() => discord.connections).toBe(0);
@@ -136,7 +136,7 @@ test('waits for Discord, and connects by itself when it starts', async ({ launch
   await discord.stop();
   const app = await launch();
   const status = app.page.getByRole('dialog').getByRole('region', { name: 'Discord' }).getByRole('status');
-  await app.button('Settings').click();
+  await app.openAdvancedSettings();
   await expect(status).toContainText('Discord is not running');
 
   const started = await FakeDiscord.start(discord.path);

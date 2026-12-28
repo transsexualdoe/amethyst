@@ -1,5 +1,5 @@
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { ArrowDown, ArrowUp, Play } from 'lucide-react';
+import { ArrowDown, ArrowUp, Ellipsis, Play } from 'lucide-react';
 import { type KeyboardEvent, type MouseEvent, type ReactNode, useId, useMemo, useRef, useState } from 'react';
 import { playCountKey, type Track } from '@shared/track';
 import { trackMenu } from '@/app/menus';
@@ -55,7 +55,7 @@ const COLUMNS: Record<SortColumn, ColumnInfo> = {
 
 const ROW_HEIGHT = 30;
 const HEADING_HEIGHT = 28;
-const ROW = 'flex items-center gap-4 pr-7 pl-4';
+const ROW = 'flex items-center gap-4 pr-3 pl-4';
 
 interface TrackTableProps {
   label: string;
@@ -169,13 +169,17 @@ export function TrackTable(props: TrackTableProps) {
     // From the keyboard, the menu belongs to the row the arrow keys are on.
     const key = row?.dataset['row'] ?? selection.focus;
     if (key === null) return;
+    const box = row ? null : document.getElementById(rowId(key))?.getBoundingClientRect();
+    openRowMenu(key, box ? box.left + 60 : event.clientX, box ? box.bottom : event.clientY);
+  };
+
+  const openRowMenu = (key: string, x: number, y: number) => {
     const chosen = selection.keys.has(key) ? selection : clickRow(selection, keys, key, { extend: false, toggle: false });
     setSelection(chosen);
     const chosenRows = selectedRows(chosen);
-    const box = row ? null : document.getElementById(rowId(key))?.getBoundingClientRect();
     openMenu({
-      x: box ? box.left + 60 : event.clientX,
-      y: box ? box.bottom : event.clientY,
+      x,
+      y,
       items: trackMenu(
         app,
         chosenRows.map(({ track }) => track),
@@ -221,6 +225,9 @@ export function TrackTable(props: TrackTableProps) {
         {columns.map((column) => (
           <ColumnHeading key={column} column={column} sort={sort} onSort={() => sortBy(column)} />
         ))}
+        <div role="columnheader" className="w-8 shrink-0">
+          <span className="sr-only">Options</span>
+        </div>
       </div>
 
       <div ref={body} role="rowgroup" className="relative" style={{ height: virtualizer.getTotalSize() }}>
@@ -283,6 +290,23 @@ export function TrackTable(props: TrackTableProps) {
                   )}
                 </Cell>
               ))}
+              {/* The menu of the right mouse button, where everyone can find it. */}
+              <div role="gridcell" className="flex w-8 shrink-0 justify-end">
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  aria-label={`More about ${track.title}`}
+                  aria-haspopup="menu"
+                  onClick={(event) => {
+                    const { left, bottom } = event.currentTarget.getBoundingClientRect();
+                    openRowMenu(key, left, bottom + 4);
+                  }}
+                  onDoubleClick={(event) => event.stopPropagation()}
+                  className="rounded-md px-1.5 py-1 text-dim transition hover:bg-fill-strong hover:text-ink"
+                >
+                  <Ellipsis size={16} aria-hidden />
+                </button>
+              </div>
             </div>
           );
         })}

@@ -13,15 +13,17 @@ function open() {
   const published: (PlaybackSnapshot | null)[] = [];
   const reported: MusicError[] = [];
   const counts: Record<string, number> = { 'cat-1': 4 };
+  const skipped: string[] = [];
   const store = createPlayerStore({
     player,
     playCounts: counts,
     publish: (snapshot) => published.push(snapshot),
     countPlay: async (key) => (counts[key] ?? 0) + 1,
+    countSkip: (key) => skipped.push(key),
     report: (error) => reported.push(error),
   });
   player.attach(instance, fakeMusicKit(instance));
-  return { instance, player, store, published, reported };
+  return { instance, player, store, published, reported, skipped };
 }
 
 beforeEach(() => {
@@ -59,6 +61,20 @@ describe('player store', () => {
     expect(store.getState().playCounts['cat-1']).toBe(4);
     await listen(instance, 10);
     expect(store.getState().playCounts['cat-1']).toBe(5);
+  });
+
+  test('notes which song was skipped, not the one that follows', async () => {
+    const { instance, store, skipped } = open();
+    const songs = [track('Glass Harbour', { catalogId: 'cat-1' }), track('Slow Tide', { catalogId: 'cat-2' })];
+    void store.getState().playTracks(songs);
+    await vi.advanceTimersByTimeAsync(100);
+    instance.currentPlaybackDuration = 200;
+    await listen(instance, 5);
+    expect(skipped).toEqual([]);
+    void store.getState().next();
+    await vi.advanceTimersByTimeAsync(100);
+    expect(store.getState().current?.track.title).toBe('Slow Tide');
+    expect(skipped).toEqual(['cat-1']);
   });
 
   test('reports problems instead of throwing them at the button that was clicked', async () => {

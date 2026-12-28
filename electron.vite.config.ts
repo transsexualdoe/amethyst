@@ -36,8 +36,15 @@ export default defineConfig({
       headers: { 'Content-Security-Policy': contentSecurityPolicy({ dev: true }) },
     },
     build: {
+      // The phone bundle also needs to run outside Electron, including in Safari.
+      target: 'es2022',
       minify: true,
-      rolldownOptions: { input: resolve(root, 'src/renderer/index.html') },
+      rolldownOptions: {
+        input: {
+          index: resolve(root, 'src/renderer/index.html'),
+          phone: resolve(root, 'src/renderer/phone.html'),
+        },
+      },
     },
   },
 });

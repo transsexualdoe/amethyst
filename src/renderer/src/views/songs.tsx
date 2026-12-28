@@ -1,12 +1,12 @@
-import { Columns3, Disc3, List, Search } from 'lucide-react';
+import { Columns3, Disc3, List, Search, Shuffle } from 'lucide-react';
 import { useDeferredValue, useMemo, useState } from 'react';
-import { useLibrary, useViewPrefs } from '@/app/stores';
+import { useLibrary, usePlayer, useViewPrefs } from '@/app/stores';
 import { AlbumGrid } from '@/components/library/album-grid';
 import { ColumnBrowser } from '@/components/library/column-browser';
 import { LibraryGate } from '@/components/library/library-gate';
 import { TrackTable } from '@/components/library/track-table';
 import { Page, PageHeader } from '@/components/shell/page';
-import { IconButton, Segmented } from '@/components/ui/buttons';
+import { Button, IconButton, Segmented } from '@/components/ui/buttons';
 import { EmptyState } from '@/components/ui/feedback';
 import { formatCount, formatLength } from '@/lib/format';
 import { type ColumnSelection, filterTracks, narrowSelection } from '@/lib/library-filter';
@@ -38,6 +38,7 @@ function Songs() {
   const sort = useViewPrefs((state) => state.songSort);
   const isBrowserOpen = useViewPrefs((state) => state.isColumnBrowserOpen);
   const change = useViewPrefs((state) => state.change);
+  const playTracks = usePlayer((state) => state.playTracks);
   const [text, setText] = useState('');
   const [chosen, setChosen] = useState<ColumnSelection>(everything);
 
@@ -57,6 +58,9 @@ function Songs() {
   return (
     <div className="flex h-full flex-col">
       <PageHeader title="Songs" detail={`${formatCount(shown.length, 'song')}, ${formatLength(length)}`}>
+        <Button icon={Shuffle} disabled={shown.length === 0} onClick={() => void playTracks(shown, { shuffle: true })}>
+          Shuffle All
+        </Button>
         <div className="relative">
           <Search size={13} aria-hidden className="absolute top-1/2 left-2.5 -translate-y-1/2 text-faint" />
           <input
