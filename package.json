@@ -7,7 +7,7 @@
   "type": "module",
   "main": "./out/main/index.js",
   "author": "Amethyst",
-  "license": "UNLICENSED",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "engines": {
     "node": ">=22.12.0"
   },
